@@ -2,6 +2,12 @@
 
 Jogo mobile **100% offline** de mesa/resenha esportiva desenvolvido com **React Native**, **Expo** e **TypeScript**, inspirado na dinâmica de espectro de adivinhação em grupo — com baralho próprio de 75 cartas sobre Futebol, Basquete e Esportes em Geral.
 
+## Telas
+
+| Início | Palpite no Dial | Revelação | Fim de Jogo |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/inicio.png" width="180" /> | <img src="docs/screenshots/palpite.png" width="180" /> | <img src="docs/screenshots/revelacao.png" width="180" /> | <img src="docs/screenshots/fim.png" width="180" /> |
+
 ## Como funciona
 
 1. **Configuração:** reúna de **2 a 8 jogadores ou times**, selecione as categorias ativas e escolha o critério de encerramento (**por pontuação alvo** ou **por número de rodadas**).
