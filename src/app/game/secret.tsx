@@ -4,7 +4,6 @@ import Svg, { Polygon } from 'react-native-svg';
 import { Dial } from '../../components/game/Dial';
 import { DialBall } from '../../components/game/DialBall';
 import { RoundHeader } from '../../components/game/RoundHeader';
-import { SpectrumCard } from '../../components/game/SpectrumCard';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -19,7 +18,14 @@ import {
   sportTypography,
   type TemaEsportivo,
 } from '../../theme/tokens';
+import type { CategoriaCarta } from '../../types/game';
 import { tocarConfirmacao } from '../../utils/haptics';
+
+const ROTULO_CATEGORIA: Record<CategoriaCarta, string> = {
+  futebol: 'FUTEBOL',
+  basquete: 'BASQUETE',
+  geral: 'GERAL ESPORTIVO',
+};
 
 function EmblemaPasseBola({ tema }: { tema: TemaEsportivo }) {
   return (
@@ -150,19 +156,34 @@ export default function SecretScreen() {
           </Card>
         </View>
       ) : (
-        /* Estado B: Narrador vendo o alvo secreto */
+        /* Estado B: Narrador vendo o alvo secreto em largura total */
         <View style={styles.revealContent}>
-          <SpectrumCard carta={rodada.carta} />
-
-          <Card style={styles.dialCard}>
-            <View style={styles.dialHeader}>
-              <Badge label="Alvo secreto" color={tema.accent} />
-              <Text style={[styles.legendText, { color: tema.textSecondary }]}>
-                4 PTS • 3 PTS • 2 PTS
+          <View style={styles.contextBar}>
+            <Badge
+              label={ROTULO_CATEGORIA[rodada.carta.categoria]}
+              color={tema.accent}
+            />
+            <View
+              style={[
+                styles.stagePlaque,
+                {
+                  backgroundColor: tema.surface,
+                  borderColor: tema.border,
+                },
+              ]}
+            >
+              <Text style={[styles.stageText, { color: tema.textPrimary }]}>
+                ALVO SECRETO • 4-3-2
               </Text>
             </View>
-            <Dial modo="alvo" alvo={rodada.alvo} />
-          </Card>
+          </View>
+
+          <Dial
+            modo="alvo"
+            alvo={rodada.alvo}
+            rotuloEsquerda={rodada.carta.esquerda}
+            rotuloDireita={rodada.carta.direita}
+          />
 
           <View
             style={[
@@ -252,20 +273,23 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   revealContent: {
+    flex: 1,
+    justifyContent: 'center',
     gap: spacing.md,
   },
-  dialCard: {
-    gap: spacing.sm,
-    alignItems: 'center',
-    paddingVertical: spacing.md,
-  },
-  dialHeader: {
-    width: '100%',
+  contextBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
   },
-  legendText: {
+  stagePlaque: {
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.xs,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
+  },
+  stageText: {
     fontFamily: fonts.bold,
     fontSize: 13,
     lineHeight: 16,

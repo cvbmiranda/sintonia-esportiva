@@ -53,8 +53,8 @@ export const TEMAS: Record<TemaId, TemaEsportivo> = {
     pointer: '#F8FAF7',
     faixas: {
       em_cheio: '#FACC15',
-      perto: '#CA8A04',
-      mais_ou_menos: '#854D0E',
+      perto: '#FDE68A',
+      mais_ou_menos: '#EEF2EC',
       longe: '#0B2B15',
     },
   },

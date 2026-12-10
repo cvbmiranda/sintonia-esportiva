@@ -3,10 +3,8 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Dial } from '../../components/game/Dial';
 import { RoundHeader } from '../../components/game/RoundHeader';
-import { SpectrumCard } from '../../components/game/SpectrumCard';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { Card } from '../../components/ui/Card';
 import { Screen } from '../../components/ui/Screen';
 import { useGameStore } from '../../store/useGameStore';
 import {
@@ -17,7 +15,14 @@ import {
   sportRadii,
   sportTypography,
 } from '../../theme/tokens';
+import type { CategoriaCarta } from '../../types/game';
 import { tocarConfirmacao } from '../../utils/haptics';
+
+const ROTULO_CATEGORIA: Record<CategoriaCarta, string> = {
+  futebol: 'FUTEBOL',
+  basquete: 'BASQUETE',
+  geral: 'GERAL ESPORTIVO',
+};
 
 export default function GuessScreen() {
   const partida = useGameStore((state) => state.partida);
@@ -59,21 +64,33 @@ export default function GuessScreen() {
       />
 
       <View style={styles.content}>
-        <SpectrumCard carta={rodada.carta} />
-
-        <Card style={styles.dialCard}>
-          <View style={styles.dialHeader}>
-            <Badge label="Palpite do grupo" color={tema.accent} />
-            <Text style={[styles.dragHint, { color: tema.textSecondary }]}>
+        <View style={styles.contextBar}>
+          <Badge
+            label={ROTULO_CATEGORIA[rodada.carta.categoria]}
+            color={tema.accent}
+          />
+          <View
+            style={[
+              styles.stagePlaque,
+              {
+                backgroundColor: tema.surface,
+                borderColor: tema.border,
+              },
+            ]}
+          >
+            <Text style={[styles.stageText, { color: tema.textPrimary }]}>
               ARRASTE A BOLA
             </Text>
           </View>
-          <Dial
-            modo="palpite"
-            valorPalpite={palpite}
-            onChangePalpite={setPalpite}
-          />
-        </Card>
+        </View>
+
+        <Dial
+          modo="palpite"
+          valorPalpite={palpite}
+          onChangePalpite={setPalpite}
+          rotuloEsquerda={rodada.carta.esquerda}
+          rotuloDireita={rodada.carta.direita}
+        />
 
         <View
           style={[
@@ -95,20 +112,23 @@ export default function GuessScreen() {
 
 const styles = StyleSheet.create({
   content: {
+    flex: 1,
+    justifyContent: 'center',
     gap: spacing.md,
   },
-  dialCard: {
-    gap: spacing.sm,
-    alignItems: 'center',
-    paddingVertical: spacing.md,
-  },
-  dialHeader: {
-    width: '100%',
+  contextBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
   },
-  dragHint: {
+  stagePlaque: {
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.xs,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
+  },
+  stageText: {
     fontFamily: fonts.bold,
     fontSize: 13,
     lineHeight: 16,

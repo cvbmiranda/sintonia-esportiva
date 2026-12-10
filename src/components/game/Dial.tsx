@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -12,14 +12,25 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Circle, Line, Path, Polygon, Text as SvgText } from 'react-native-svg';
+import Svg, {
+  Circle,
+  ClipPath,
+  Defs,
+  G,
+  Line,
+  Path,
+  Polygon,
+  Text as SvgText,
+} from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
-import { ESCALA_MAX, ESCALA_MIN, LIMITES_FAIXA } from '../../engine/scoring';
+import { ESCALA_MAX, ESCALA_MIN } from '../../engine/scoring';
 import { useTema } from '../../theme/ThemeContext';
 import {
   borders,
   fonts,
+  hardShadow,
   obterTemaPorCategoria,
+  spacing,
   sportRadii,
   type TemaId,
 } from '../../theme/tokens';
@@ -43,28 +54,40 @@ export interface DialProps {
   onRevelacaoConcluida?: () => void;
   temaOverride?: TemaId;
   animacaoPausada?: boolean;
+  rotuloEsquerda?: string;
+  rotuloDireita?: string;
 }
 
 const MARCAS_GERAL = [0, 12.5, 25, 37.5, 50, 62.5, 75, 87.5, 100] as const;
 
-const COR_TEXTO_FAIXA: Record<TemaId, { em_cheio: string; perto: string; mais_ou_menos: string }> =
-  {
-    futebol: {
-      em_cheio: '#111812',
-      perto: '#111812',
-      mais_ou_menos: '#F8FAF7',
-    },
-    basquete: {
-      em_cheio: '#FFFDF9',
-      perto: '#1E1610',
-      mais_ou_menos: '#1E1610',
-    },
-    geral: {
-      em_cheio: '#111111',
-      perto: '#F7F6F0',
-      mais_ou_menos: '#F7F6F0',
-    },
-  };
+const COR_TEXTO_FAIXA: Record<
+  TemaId,
+  { em_cheio: string; perto: string; mais_ou_menos: string }
+> = {
+  futebol: {
+    em_cheio: '#111812',
+    perto: '#111812',
+    mais_ou_menos: '#111812',
+  },
+  basquete: {
+    em_cheio: '#FFFDF9',
+    perto: '#1E1610',
+    mais_ou_menos: '#1E1610',
+  },
+  geral: {
+    em_cheio: '#111111',
+    perto: '#F7F6F0',
+    mais_ou_menos: '#F7F6F0',
+  },
+};
+
+interface RotuloSubfatia {
+  x: number;
+  y: number;
+  texto: string;
+  corTexto: string;
+  corFundo: string;
+}
 
 export function Dial({
   modo,
@@ -76,17 +99,20 @@ export function Dial({
   onRevelacaoConcluida,
   temaOverride,
   animacaoPausada = false,
+  rotuloEsquerda,
+  rotuloDireita,
 }: DialProps) {
   const temaContexto = useTema();
   const tema = temaOverride ? obterTemaPorCategoria(temaOverride) : temaContexto;
 
   const { width: larguraJanela } = useWindowDimensions();
-  const largura = larguraProp ?? Math.min(Math.max(larguraJanela - 48, 260), 340);
+  const largura =
+    larguraProp ?? Math.min(Math.max(larguraJanela - spacing.md * 2, 260), 420);
 
   const tamanhoBola = 22;
-  const paddingHorizontal = 16;
+  const paddingHorizontal = 14;
   const paddingTop = 18;
-  const paddingBottom = 22;
+  const paddingBottom = 18;
 
   const cx = largura / 2;
   const raioExterno = largura / 2 - paddingHorizontal;
@@ -106,11 +132,13 @@ export function Dial({
 
   const deveAnimarCortina = modo === 'revelacao' && animarRevelacao;
   const progressoCortina = useSharedValue(deveAnimarCortina ? 0 : 1);
+  const [revelacaoFinalizada, setRevelacaoFinalizada] = useState(!deveAnimarCortina);
 
   const onRevelacaoRef = useRef(onRevelacaoConcluida);
   onRevelacaoRef.current = onRevelacaoConcluida;
 
   const notificarRevelacaoConcluida = useCallback(() => {
+    setRevelacaoFinalizada(true);
     onRevelacaoRef.current?.();
   }, []);
 
@@ -172,9 +200,11 @@ export function Dial({
   useEffect(() => {
     if (!deveAnimarCortina) {
       progressoCortina.value = 1;
+      setRevelacaoFinalizada(true);
       return;
     }
 
+    setRevelacaoFinalizada(false);
     progressoCortina.value = 0;
     progressoCortina.value = withDelay(
       250,
@@ -208,6 +238,11 @@ export function Dial({
     typeof alvoEfetivo === 'number';
   const mostrarPonteiro =
     modo === 'palpite' || modo === 'revelacao' || modo === 'demo';
+  const mostrarDigitosAcima =
+    mostrarAlvo &&
+    (modo === 'alvo' ||
+      modo === 'demo' ||
+      (modo === 'revelacao' && revelacaoFinalizada));
 
   const gestoPan = useMemo(() => {
     return Gesture.Pan()
@@ -271,7 +306,15 @@ export function Dial({
         ultimoInteiroNotificado.value = arredondado;
         scheduleOnRN(notificarJs, arredondado);
       });
-  }, [interativo, cx, cy, valorShared, ultimoInteiroNotificado, ultimoPassoHaptico, notificarJs]);
+  }, [
+    interativo,
+    cx,
+    cy,
+    valorShared,
+    ultimoInteiroNotificado,
+    ultimoPassoHaptico,
+    notificarJs,
+  ]);
 
   const estiloPonteiro = useAnimatedStyle(() => {
     const graus = (valorShared.value / ESCALA_MAX) * 180 - 90;
@@ -342,44 +385,72 @@ export function Dial({
     const faixas = calcularFaixasAlvo(alvoEfetivo);
     const raioRotulo = (raioExterno + raioInterno) * 0.54;
     const coresTexto = COR_TEXTO_FAIXA[tema.id];
+    const rotulos: RotuloSubfatia[] = [];
 
-    const rotulos: { x: number; y: number; texto: string; corTexto: string }[] = [];
-
-    const ponto4 = pontoNoArco(cx, cy, raioRotulo, alvoEfetivo);
-    rotulos.push({
-      x: ponto4.x,
-      y: ponto4.y,
-      texto: '4',
-      corTexto: coresTexto.em_cheio,
-    });
-
-    const offset3 = (LIMITES_FAIXA.em_cheio + LIMITES_FAIXA.perto) / 2;
-    if (alvoEfetivo - offset3 >= 2) {
-      const p3Esq = pontoNoArco(cx, cy, raioRotulo, alvoEfetivo - offset3);
-      rotulos.push({ x: p3Esq.x, y: p3Esq.y, texto: '3', corTexto: coresTexto.perto });
-    }
-    if (alvoEfetivo + offset3 <= 98) {
-      const p3Dir = pontoNoArco(cx, cy, raioRotulo, alvoEfetivo + offset3);
-      rotulos.push({ x: p3Dir.x, y: p3Dir.y, texto: '3', corTexto: coresTexto.perto });
-    }
-
-    const offset2 = (LIMITES_FAIXA.perto + LIMITES_FAIXA.mais_ou_menos) / 2;
-    if (alvoEfetivo - offset2 >= 2) {
-      const p2Esq = pontoNoArco(cx, cy, raioRotulo, alvoEfetivo - offset2);
+    // Faixa central (4 pontos)
+    if (faixas.em_cheio.fim - faixas.em_cheio.inicio >= 4) {
+      const centro4 = (faixas.em_cheio.inicio + faixas.em_cheio.fim) / 2;
+      const p4 = pontoNoArco(cx, cy, raioRotulo, centro4);
       rotulos.push({
-        x: p2Esq.x,
-        y: p2Esq.y,
-        texto: '2',
-        corTexto: coresTexto.mais_ou_menos,
+        x: p4.x,
+        y: p4.y,
+        texto: '4',
+        corTexto: coresTexto.em_cheio,
+        corFundo: tema.faixas.em_cheio,
       });
     }
-    if (alvoEfetivo + offset2 <= 98) {
-      const p2Dir = pontoNoArco(cx, cy, raioRotulo, alvoEfetivo + offset2);
+
+    // Asas de 3 pontos (só exibe quando largura efetiva >= 4 unidades)
+    const larguraPertoEsq = faixas.em_cheio.inicio - faixas.perto.inicio;
+    if (larguraPertoEsq >= 4) {
+      const meio = (faixas.perto.inicio + faixas.em_cheio.inicio) / 2;
+      const p = pontoNoArco(cx, cy, raioRotulo, meio);
       rotulos.push({
-        x: p2Dir.x,
-        y: p2Dir.y,
+        x: p.x,
+        y: p.y,
+        texto: '3',
+        corTexto: coresTexto.perto,
+        corFundo: tema.faixas.perto,
+      });
+    }
+
+    const larguraPertoDir = faixas.perto.fim - faixas.em_cheio.fim;
+    if (larguraPertoDir >= 4) {
+      const meio = (faixas.em_cheio.fim + faixas.perto.fim) / 2;
+      const p = pontoNoArco(cx, cy, raioRotulo, meio);
+      rotulos.push({
+        x: p.x,
+        y: p.y,
+        texto: '3',
+        corTexto: coresTexto.perto,
+        corFundo: tema.faixas.perto,
+      });
+    }
+
+    // Asas de 2 pontos (só exibe quando largura efetiva >= 4 unidades)
+    const larguraMaisEsq = faixas.perto.inicio - faixas.mais_ou_menos.inicio;
+    if (larguraMaisEsq >= 4) {
+      const meio = (faixas.mais_ou_menos.inicio + faixas.perto.inicio) / 2;
+      const p = pontoNoArco(cx, cy, raioRotulo, meio);
+      rotulos.push({
+        x: p.x,
+        y: p.y,
         texto: '2',
         corTexto: coresTexto.mais_ou_menos,
+        corFundo: tema.faixas.mais_ou_menos,
+      });
+    }
+
+    const larguraMaisDir = faixas.mais_ou_menos.fim - faixas.perto.fim;
+    if (larguraMaisDir >= 4) {
+      const meio = (faixas.perto.fim + faixas.mais_ou_menos.fim) / 2;
+      const p = pontoNoArco(cx, cy, raioRotulo, meio);
+      rotulos.push({
+        x: p.x,
+        y: p.y,
+        texto: '2',
+        corTexto: coresTexto.mais_ou_menos,
+        corFundo: tema.faixas.mais_ou_menos,
       });
     }
 
@@ -410,13 +481,19 @@ export function Dial({
       ),
       rotulos,
     };
-  }, [mostrarAlvo, alvoEfetivo, cx, cy, raioExterno, raioInterno, tema.id]);
+  }, [mostrarAlvo, alvoEfetivo, cx, cy, raioExterno, raioInterno, tema]);
 
-  const corArcoExterno = tema.border;
+  const clipId = `dial-clip-${tema.id}-${Math.round(largura)}`;
 
-  const conteudoDial = (
+  const conteudoArco = (
     <View style={[styles.container, { width: largura, height: altura }]}>
       <Svg width={largura} height={altura} viewBox={`0 0 ${largura} ${altura}`}>
+        <Defs>
+          <ClipPath id={clipId}>
+            <Path d={trilhaFundo} />
+          </ClipPath>
+        </Defs>
+
         {/* Semicírculo base sólido */}
         <Path d={trilhaFundo} fill={tema.surfaceAlt} />
 
@@ -484,7 +561,13 @@ export function Dial({
                   y1={pFora.y}
                   x2={pDentro.x}
                   y2={pDentro.y}
-                  stroke={marca === 50 ? tema.accent : ehDestaque ? tema.border : tema.borderMuted}
+                  stroke={
+                    marca === 50
+                      ? tema.accent
+                      : ehDestaque
+                        ? tema.border
+                        : tema.borderMuted
+                  }
                   strokeWidth={ehDestaque ? 2.5 : 1.5}
                 />
               );
@@ -492,9 +575,9 @@ export function Dial({
           </>
         )}
 
-        {/* Faixas monocromáticas de pontuação (visíveis em 'alvo' e 'revelacao') */}
+        {/* Faixas monocromáticas recortadas exatamente dentro do semicírculo */}
         {dadosFaixas ? (
-          <>
+          <G clipPath={`url(#${clipId})`}>
             {dadosFaixas.pathMaisOuMenos ? (
               <Path
                 d={dadosFaixas.pathMaisOuMenos}
@@ -519,28 +602,14 @@ export function Dial({
                 strokeWidth={1.5}
               />
             ) : null}
-
-            {dadosFaixas.rotulos.map((rotulo, indice) => (
-              <SvgText
-                key={indice}
-                x={rotulo.x}
-                y={rotulo.y + 5}
-                fill={rotulo.corTexto}
-                fontFamily={fonts.extraBold}
-                fontSize={14}
-                textAnchor="middle"
-              >
-                {rotulo.texto}
-              </SvgText>
-            ))}
-          </>
+          </G>
         ) : null}
 
-        {/* Contorno externo bem marcado e linha de base sólida */}
+        {/* Contorno externo e linha de base sempre POR CIMA das faixas */}
         <Path
           d={arcoExternoPath}
           fill="none"
-          stroke={corArcoExterno}
+          stroke={tema.border}
           strokeWidth={borders.thick}
         />
         <Line
@@ -644,26 +713,131 @@ export function Dial({
               },
             ]}
           >
-            <View
-              style={[
-                styles.pivotInner,
-                { backgroundColor: tema.accent },
-              ]}
-            />
+            <View style={[styles.pivotInner, { backgroundColor: tema.accent }]} />
           </View>
         </>
+      ) : null}
+
+      {/* Camada de dígitos 2/3/4 ACIMA da haste do ponteiro (sem spoiler antes da revelação) */}
+      {mostrarDigitosAcima && dadosFaixas ? (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <Svg width={largura} height={altura} viewBox={`0 0 ${largura} ${altura}`}>
+            {dadosFaixas.rotulos.map((rotulo, indice) => (
+              <G key={indice}>
+                {/* Contorno sólido da cor da faixa atrás do dígito para manter leitura sobre a haste */}
+                <SvgText
+                  x={rotulo.x}
+                  y={rotulo.y + 5}
+                  fill={rotulo.corFundo}
+                  stroke={rotulo.corFundo}
+                  strokeWidth={4}
+                  strokeLinejoin="round"
+                  fontFamily={fonts.extraBold}
+                  fontSize={15}
+                  textAnchor="middle"
+                >
+                  {rotulo.texto}
+                </SvgText>
+                <SvgText
+                  x={rotulo.x}
+                  y={rotulo.y + 5}
+                  fill={rotulo.corTexto}
+                  fontFamily={fonts.extraBold}
+                  fontSize={15}
+                  textAnchor="middle"
+                >
+                  {rotulo.texto}
+                </SvgText>
+              </G>
+            ))}
+          </Svg>
+        </View>
       ) : null}
     </View>
   );
 
-  if (!interativo) {
-    return conteudoDial;
+  const arcoInterativo = interativo ? (
+    <GestureDetector gesture={gestoPan}>{conteudoArco}</GestureDetector>
+  ) : (
+    conteudoArco
+  );
+
+  const temRotulos = Boolean(rotuloEsquerda || rotuloDireita);
+
+  if (!temRotulos) {
+    return arcoInterativo;
   }
 
-  return <GestureDetector gesture={gestoPan}>{conteudoDial}</GestureDetector>;
+  return (
+    <View style={[styles.outerWrap, { width: largura }]}>
+      {arcoInterativo}
+
+      <View style={styles.endpointsRow}>
+        <View style={styles.endpointShadowWrap}>
+          <View
+            pointerEvents="none"
+            style={[styles.endpointShadow, { backgroundColor: tema.shadow }]}
+          />
+          <View
+            style={[
+              styles.endpointPlaqueLeft,
+              {
+                backgroundColor: tema.surface,
+                borderColor: tema.border,
+              },
+            ]}
+          >
+            <Text style={[styles.endpointKicker, { color: tema.textSecondary }]}>
+              ← ESQUERDA
+            </Text>
+            <Text
+              numberOfLines={3}
+              adjustsFontSizeToFit
+              minimumFontScale={0.82}
+              style={[styles.endpointTextLeft, { color: tema.textPrimary }]}
+            >
+              {rotuloEsquerda ?? ''}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.endpointShadowWrap}>
+          <View
+            pointerEvents="none"
+            style={[styles.endpointShadow, { backgroundColor: tema.shadow }]}
+          />
+          <View
+            style={[
+              styles.endpointPlaqueRight,
+              {
+                backgroundColor: tema.surface,
+                borderColor: tema.border,
+              },
+            ]}
+          >
+            <Text style={[styles.endpointKicker, { color: tema.textSecondary }]}>
+              DIREITA →
+            </Text>
+            <Text
+              numberOfLines={3}
+              adjustsFontSizeToFit
+              minimumFontScale={0.82}
+              style={[styles.endpointTextRight, { color: tema.textPrimary }]}
+            >
+              {rotuloDireita ?? ''}
+            </Text>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
+  outerWrap: {
+    alignSelf: 'center',
+    gap: spacing.xs + 2,
+  },
   container: {
     alignSelf: 'center',
     position: 'relative',
@@ -704,5 +878,65 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
+  },
+  endpointsRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: spacing.sm,
+  },
+  endpointShadowWrap: {
+    flex: 1,
+    position: 'relative',
+    paddingRight: hardShadow.sm.x,
+    paddingBottom: hardShadow.sm.y,
+  },
+  endpointShadow: {
+    position: 'absolute',
+    top: hardShadow.sm.y,
+    left: hardShadow.sm.x,
+    right: 0,
+    bottom: 0,
+    borderRadius: sportRadii.xs,
+  },
+  endpointPlaqueLeft: {
+    flex: 1,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    gap: 2,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.sm,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
+  },
+  endpointPlaqueRight: {
+    flex: 1,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    gap: 2,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.sm,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
+  },
+  endpointKicker: {
+    fontFamily: fonts.bold,
+    fontSize: 11,
+    lineHeight: 14,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
+  endpointTextLeft: {
+    fontFamily: fonts.bold,
+    fontSize: 18,
+    lineHeight: 21,
+    letterSpacing: 0.2,
+    textAlign: 'left',
+  },
+  endpointTextRight: {
+    fontFamily: fonts.bold,
+    fontSize: 18,
+    lineHeight: 21,
+    letterSpacing: 0.2,
+    textAlign: 'right',
   },
 });

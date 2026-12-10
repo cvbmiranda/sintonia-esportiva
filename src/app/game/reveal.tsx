@@ -1,6 +1,6 @@
 import { Redirect, router, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -10,7 +10,7 @@ import Animated, {
 import { Dial } from '../../components/game/Dial';
 import { RoundHeader } from '../../components/game/RoundHeader';
 import { Scoreboard } from '../../components/game/Scoreboard';
-import { SpectrumCard } from '../../components/game/SpectrumCard';
+import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Screen } from '../../components/ui/Screen';
@@ -25,9 +25,15 @@ import {
   sportTypography,
   type TemaId,
 } from '../../theme/tokens';
-import type { FaixaPontuacao } from '../../types/game';
+import type { CategoriaCarta, FaixaPontuacao } from '../../types/game';
 import { tocarResultadoFaixa } from '../../utils/haptics';
 import { obterRotaPorFase } from '../../utils/navigation';
+
+const ROTULO_CATEGORIA: Record<CategoriaCarta, string> = {
+  futebol: 'FUTEBOL',
+  basquete: 'BASQUETE',
+  geral: 'GERAL ESPORTIVO',
+};
 
 const FRASE_POR_FAIXA: Record<FaixaPontuacao, string> = {
   em_cheio: 'NA GAVETA!',
@@ -43,7 +49,7 @@ const COR_TEXTO_BADGE_FAIXA: Record<
   futebol: {
     em_cheio: '#111812',
     perto: '#111812',
-    mais_ou_menos: '#F8FAF7',
+    mais_ou_menos: '#111812',
   },
   basquete: {
     em_cheio: '#FFFDF9',
@@ -58,6 +64,7 @@ const COR_TEXTO_BADGE_FAIXA: Record<
 };
 
 export default function RevealScreen() {
+  const { width: larguraJanela } = useWindowDimensions();
   const partida = useGameStore((state) => state.partida);
   const avancarRodada = useGameStore((state) => state.avancarRodada);
   const [revelado, setRevelado] = useState(false);
@@ -98,6 +105,8 @@ export default function RevealScreen() {
   const rodadaFinal = ehRodadaFinal(partida);
   const tema = obterTemaPorCategoria(rodada.carta.categoria);
 
+  const larguraDial = Math.min(Math.max(larguraJanela - spacing.md * 2, 260), 340);
+
   const corFundoPill = pontuou ? tema.faixas[faixa] : tema.surfaceAlt;
   const corBordaPill = pontuou ? tema.border : tema.borderMuted;
   const corTextoPill =
@@ -133,21 +142,39 @@ export default function RevealScreen() {
       />
 
       <View style={styles.content}>
-        <SpectrumCard carta={rodada.carta} compacto />
-
-        <Card style={styles.dialCard}>
-          <Dial
-            modo="revelacao"
-            alvo={rodada.alvo}
-            valorPalpite={rodada.palpite ?? 50}
-            largura={250}
-            animarRevelacao
-            onRevelacaoConcluida={() => {
-              setRevelado(true);
-              tocarResultadoFaixa(faixa);
-            }}
+        <View style={styles.contextBar}>
+          <Badge
+            label={ROTULO_CATEGORIA[rodada.carta.categoria]}
+            color={tema.accent}
           />
-        </Card>
+          <View
+            style={[
+              styles.stagePlaque,
+              {
+                backgroundColor: tema.surface,
+                borderColor: tema.border,
+              },
+            ]}
+          >
+            <Text style={[styles.stageText, { color: tema.textPrimary }]}>
+              {revelado ? 'ALVO REVELADO' : 'REVELANDO...'}
+            </Text>
+          </View>
+        </View>
+
+        <Dial
+          modo="revelacao"
+          alvo={rodada.alvo}
+          valorPalpite={rodada.palpite ?? 50}
+          largura={larguraDial}
+          rotuloEsquerda={rodada.carta.esquerda}
+          rotuloDireita={rodada.carta.direita}
+          animarRevelacao
+          onRevelacaoConcluida={() => {
+            setRevelado(true);
+            tocarResultadoFaixa(faixa);
+          }}
+        />
 
         {/* Card de resultado 100% sólido com alto contraste em todos os temas */}
         <Animated.View style={estiloCardResultado}>
@@ -175,9 +202,22 @@ export default function RevealScreen() {
                 </Text>
               </View>
 
-              <Text style={[styles.resultStatus, { color: tema.textSecondary }]}>
-                {revelado ? 'ALVO REVELADO' : 'REVELANDO...'}
-              </Text>
+              <View style={styles.scorerRow}>
+                <View
+                  style={[
+                    styles.scorerSquare,
+                    {
+                      backgroundColor: psiquico.cor,
+                      borderColor: tema.border,
+                    },
+                  ]}
+                />
+                <Text style={[styles.scorerText, { color: tema.textPrimary }]}>
+                  {pontos > 0
+                    ? `+${pontos} pts para ${psiquico.nome}`
+                    : `0 pts para ${psiquico.nome}`}
+                </Text>
+              </View>
             </View>
 
             <Text
@@ -188,23 +228,6 @@ export default function RevealScreen() {
             >
               {FRASE_POR_FAIXA[faixa]}
             </Text>
-
-            <View style={styles.scorerRow}>
-              <View
-                style={[
-                  styles.scorerSquare,
-                  {
-                    backgroundColor: psiquico.cor,
-                    borderColor: tema.border,
-                  },
-                ]}
-              />
-              <Text style={[styles.scorerText, { color: tema.textPrimary }]}>
-                {pontos > 0
-                  ? `+${pontos} pts para ${psiquico.nome}`
-                  : `0 pts para ${psiquico.nome} nesta rodada`}
-              </Text>
-            </View>
           </Card>
         </Animated.View>
 
@@ -223,12 +246,25 @@ export default function RevealScreen() {
 
 const styles = StyleSheet.create({
   content: {
-    gap: spacing.sm + 2,
+    gap: spacing.sm + 4,
   },
-  dialCard: {
+  contextBar: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: spacing.xs + 2,
-    paddingHorizontal: spacing.sm,
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  stagePlaque: {
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.xs,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
+  },
+  stageText: {
+    fontFamily: fonts.bold,
+    fontSize: 13,
+    lineHeight: 16,
+    letterSpacing: 0.8,
   },
   resultCard: {
     gap: spacing.xs + 2,
@@ -241,6 +277,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
   },
   pointsPill: {
     paddingHorizontal: spacing.sm + 2,
@@ -254,12 +291,6 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     letterSpacing: 0.8,
   },
-  resultStatus: {
-    fontFamily: fonts.bold,
-    fontSize: 12,
-    lineHeight: 15,
-    letterSpacing: 0.8,
-  },
   resultHeadline: {
     ...sportTypography.title,
     textAlign: 'center',
@@ -267,7 +298,8 @@ const styles = StyleSheet.create({
   scorerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.xs + 2,
+    flexShrink: 1,
   },
   scorerSquare: {
     width: 12,
@@ -276,8 +308,8 @@ const styles = StyleSheet.create({
     borderWidth: borders.regular,
   },
   scorerText: {
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: '600',
+    fontSize: 13,
+    lineHeight: 17,
+    fontWeight: '700',
   },
 });
