@@ -1,8 +1,13 @@
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radii, spacing, typography } from '../../theme/tokens';
+import { useTema } from '../../theme/ThemeContext';
+import {
+  borders,
+  fonts,
+  spacing,
+  sportRadii,
+} from '../../theme/tokens';
 import type { ConfiguracaoPartida, Jogador } from '../../types/game';
-import { Badge } from '../ui/Badge';
 import { Card } from '../ui/Card';
 
 export interface ScoreboardProps {
@@ -24,6 +29,7 @@ export function Scoreboard({
   vencedorIds = [],
   compacto = false,
 }: ScoreboardProps) {
+  const tema = useTema();
   const vencedoresSet = useMemo(() => new Set(vencedorIds), [vencedorIds]);
 
   const ordenados = useMemo(() => {
@@ -39,16 +45,16 @@ export function Scoreboard({
 
   const subtituloMeta =
     config.modoFim === 'pontuacao'
-      ? `Meta: ${config.pontuacaoAlvo} pts`
+      ? `META: ${config.pontuacaoAlvo} PTS`
       : rodadaAtualNumero
-        ? `Rodada ${rodadaAtualNumero} de ${config.totalRodadas}`
-        : `${config.totalRodadas} rodadas`;
+        ? `RODADA ${rodadaAtualNumero} DE ${config.totalRodadas}`
+        : `${config.totalRodadas} RODADAS`;
 
   return (
     <Card style={[styles.card, compacto && styles.cardCompact]}>
       <View style={styles.header}>
-        <Text style={styles.title}>Placar</Text>
-        <Text style={styles.meta}>{subtituloMeta}</Text>
+        <Text style={[styles.title, { color: tema.textPrimary }]}>PLACAR</Text>
+        <Text style={[styles.meta, { color: tema.textSecondary }]}>{subtituloMeta}</Text>
       </View>
 
       <View style={[styles.list, compacto && styles.listCompact]}>
@@ -71,8 +77,14 @@ export function Scoreboard({
               style={[
                 styles.rowContainer,
                 compacto && styles.rowContainerCompact,
-                ehDestaque && styles.rowHighlight,
-                ehVencedor && styles.rowWinner,
+                {
+                  backgroundColor: tema.surfaceAlt,
+                  borderColor: ehVencedor
+                    ? tema.accent
+                    : ehDestaque
+                      ? tema.border
+                      : tema.borderMuted,
+                },
               ]}
             >
               <View style={styles.rowTop}>
@@ -80,43 +92,84 @@ export function Scoreboard({
                   <Text
                     style={[
                       styles.rank,
-                      ehVencedor && { color: colors.warning },
+                      { color: ehVencedor ? tema.accent : tema.textSecondary },
                     ]}
                   >
                     {posicao}º
                   </Text>
-                  <View style={[styles.dot, { backgroundColor: jogador.cor }]} />
-                  <Text style={styles.name} numberOfLines={1}>
+
+                  {/* Plaquinha quadrada de identificação do participante */}
+                  <View
+                    style={[
+                      styles.playerSquare,
+                      {
+                        backgroundColor: jogador.cor,
+                        borderColor: tema.border,
+                      },
+                    ]}
+                  />
+
+                  <Text
+                    style={[styles.name, { color: tema.textPrimary }]}
+                    numberOfLines={1}
+                  >
                     {jogador.nome}
                   </Text>
+
                   {ehVencedor ? (
-                    <Badge
-                      label={vencedorIds.length > 1 ? 'Empate' : 'Campeão'}
-                      color={colors.warning}
-                      style={styles.inlineBadge}
-                    />
+                    <View
+                      style={[
+                        styles.solidPill,
+                        { backgroundColor: tema.accent, borderColor: tema.border },
+                      ]}
+                    >
+                      <Text style={[styles.solidPillText, { color: tema.textOnAccent }]}>
+                        {vencedorIds.length > 1 ? 'EMPATE' : 'CAMPEÃO'}
+                      </Text>
+                    </View>
                   ) : null}
                 </View>
 
                 <View style={styles.rightGroup}>
                   {ehDestaque && typeof pontosDestaque === 'number' && pontosDestaque > 0 ? (
-                    <View style={styles.deltaPill}>
-                      <Text style={styles.deltaPillText}>+{pontosDestaque}</Text>
+                    <View
+                      style={[
+                        styles.solidPill,
+                        { backgroundColor: tema.accent, borderColor: tema.border },
+                      ]}
+                    >
+                      <Text style={[styles.solidPillText, { color: tema.textOnAccent }]}>
+                        +{pontosDestaque}
+                      </Text>
                     </View>
                   ) : null}
-                  <Text style={styles.score}>
+
+                  <Text style={[styles.score, { color: tema.textPrimary }]}>
                     {jogador.pontuacao}
                     {config.modoFim === 'pontuacao' ? (
-                      <Text style={styles.scoreTarget}>/{config.pontuacaoAlvo}</Text>
+                      <Text style={[styles.scoreTarget, { color: tema.textSecondary }]}>
+                        /{config.pontuacaoAlvo}
+                      </Text>
                     ) : (
-                      <Text style={styles.scoreTarget}> pts</Text>
+                      <Text style={[styles.scoreTarget, { color: tema.textSecondary }]}>
+                        {' '}
+                        PTS
+                      </Text>
                     )}
                   </Text>
                 </View>
               </View>
 
               {config.modoFim === 'pontuacao' ? (
-                <View style={styles.progressTrack}>
+                <View
+                  style={[
+                    styles.progressTrack,
+                    {
+                      backgroundColor: tema.surface,
+                      borderColor: tema.borderMuted,
+                    },
+                  ]}
+                >
                   <View
                     style={[
                       styles.progressFill,
@@ -150,15 +203,18 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   title: {
-    fontSize: typography.subtitle.fontSize,
-    lineHeight: typography.subtitle.lineHeight,
-    fontWeight: '700',
-    color: colors.textPrimary,
+    fontFamily: fonts.extraBold,
+    fontSize: 20,
+    lineHeight: 24,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
   meta: {
-    fontSize: typography.caption.fontSize,
-    fontWeight: '600',
-    color: colors.textSecondary,
+    fontFamily: fonts.bold,
+    fontSize: 13,
+    lineHeight: 16,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
   list: {
     gap: spacing.sm,
@@ -169,21 +225,12 @@ const styles = StyleSheet.create({
   rowContainer: {
     paddingHorizontal: spacing.sm + 4,
     paddingVertical: spacing.sm + 2,
-    borderRadius: radii.md,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
     gap: spacing.xs + 2,
   },
   rowContainerCompact: {
     paddingVertical: spacing.sm,
-  },
-  rowHighlight: {
-    borderColor: `${colors.primary}99`,
-  },
-  rowWinner: {
-    borderColor: colors.warning,
-    backgroundColor: `${colors.warning}14`,
   },
   rowTop: {
     flexDirection: 'row',
@@ -199,62 +246,61 @@ const styles = StyleSheet.create({
   },
   rank: {
     width: 24,
-    fontSize: typography.caption.fontSize + 1,
-    fontWeight: '800',
-    color: colors.textMuted,
+    fontFamily: fonts.extraBold,
+    fontSize: 16,
+    lineHeight: 20,
+    fontVariant: ['tabular-nums'],
   },
-  dot: {
-    width: 10,
-    height: 10,
-    borderRadius: radii.full,
+  playerSquare: {
+    width: 14,
+    height: 14,
+    borderRadius: sportRadii.none,
+    borderWidth: borders.regular,
   },
   name: {
     flexShrink: 1,
-    fontSize: typography.body.fontSize - 1,
+    fontSize: 15,
+    lineHeight: 20,
     fontWeight: '700',
-    color: colors.textPrimary,
   },
-  inlineBadge: {
+  solidPill: {
     paddingHorizontal: spacing.sm,
     paddingVertical: 2,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
+  },
+  solidPillText: {
+    fontFamily: fonts.extraBold,
+    fontSize: 12,
+    lineHeight: 15,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
   rightGroup: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
-  deltaPill: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radii.full,
-    backgroundColor: `${colors.primary}26`,
-    borderWidth: 1,
-    borderColor: `${colors.primary}88`,
-  },
-  deltaPillText: {
-    fontSize: typography.label.fontSize,
-    fontWeight: '800',
-    color: colors.primary,
-  },
   score: {
-    fontSize: typography.subtitle.fontSize,
-    fontWeight: '800',
-    color: colors.textPrimary,
+    fontFamily: fonts.extraBold,
+    fontSize: 22,
+    lineHeight: 24,
+    fontVariant: ['tabular-nums'],
   },
   scoreTarget: {
-    fontSize: typography.caption.fontSize,
-    fontWeight: '600',
-    color: colors.textMuted,
+    fontFamily: fonts.semiBold,
+    fontSize: 14,
+    lineHeight: 18,
   },
   progressTrack: {
-    height: 5,
+    height: 8,
     width: '100%',
-    borderRadius: radii.full,
-    backgroundColor: colors.background,
+    borderRadius: sportRadii.none,
+    borderWidth: borders.regular,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    borderRadius: radii.full,
+    borderRadius: sportRadii.none,
   },
 });

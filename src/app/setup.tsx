@@ -8,7 +8,15 @@ import { Screen } from '../components/ui/Screen';
 import cardsJson from '../data/cards.json';
 import { CORES_JOGADORES } from '../engine/match';
 import { useGameStore } from '../store/useGameStore';
-import { categoriaColors, colors, radii, spacing, typography } from '../theme/tokens';
+import {
+  borders,
+  fonts,
+  hardShadow,
+  spacing,
+  sportRadii,
+  sportTypography,
+  TEMAS,
+} from '../theme/tokens';
 import type { Carta, CategoriaCarta, ConfiguracaoPartida } from '../types/game';
 import { tocarConfirmacao } from '../utils/haptics';
 
@@ -23,7 +31,7 @@ const PONTOS_RAPIDOS = [8, 12, 16, 20] as const;
 const RODADAS_MIN = 2;
 const RODADAS_MAX = 20;
 const RODADAS_PASSO = 1;
-const RODADAS_RAPIDAS = [4, 8, 12, 16] as const;
+const RODADAS_RAPIDAS = [4, 6, 8, 12] as const;
 
 const CATEGORIAS_META: { id: CategoriaCarta; label: string }[] = [
   { id: 'futebol', label: 'Futebol' },
@@ -34,6 +42,7 @@ const CATEGORIAS_META: { id: CategoriaCarta; label: string }[] = [
 const BARALHO = cardsJson as Carta[];
 
 export default function SetupScreen() {
+  const tema = TEMAS.geral;
   const ultimosJogadores = useGameStore((state) => state.ultimosJogadores);
   const ultimaConfig = useGameStore((state) => state.ultimaConfig);
   const iniciarNovaPartida = useGameStore((state) => state.iniciarNovaPartida);
@@ -54,6 +63,7 @@ export default function SetupScreen() {
   const [pontuacaoAlvo, setPontuacaoAlvo] = useState<number>(ultimaConfig.pontuacaoAlvo);
   const [totalRodadas, setTotalRodadas] = useState<number>(ultimaConfig.totalRodadas);
   const [avisoCategoria, setAvisoCategoria] = useState<string | null>(null);
+  const [indiceFocado, setIndiceFocado] = useState<number | null>(null);
 
   const contagemPorCategoria = useMemo(() => {
     const mapa: Record<CategoriaCarta, number> = {
@@ -146,6 +156,7 @@ export default function SetupScreen() {
 
   return (
     <Screen
+      tema="geral"
       scroll
       footer={
         <Button
@@ -156,45 +167,72 @@ export default function SetupScreen() {
         />
       }
     >
-      {/* Cabeçalho */}
+      {/* Cabeçalho alinhado à esquerda */}
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Voltar"
           onPress={handleVoltar}
-          style={({ pressed }) => [styles.backButton, pressed && styles.backButtonPressed]}
+          style={({ pressed }) => [
+            styles.backButton,
+            {
+              backgroundColor: pressed ? tema.surfaceAlt : tema.surface,
+              borderColor: tema.border,
+            },
+          ]}
         >
-          <Text style={styles.backButtonText}>‹ Voltar</Text>
+          <Text style={[styles.backButtonText, { color: tema.textPrimary }]}>
+            {'< VOLTAR'}
+          </Text>
         </Pressable>
-        <Text style={styles.headerTitle}>Configurar Partida</Text>
+        <Text style={[styles.headerTitle, { color: tema.textPrimary }]}>
+          CONFIGURAR PARTIDA
+        </Text>
       </View>
 
       {/* Seção: Jogadores / Times */}
       <Card style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Jogadores / Times</Text>
-          <Badge
-            label={`${jogadores.length}/${MAX_JOGADORES}`}
-            color={colors.primary}
-          />
+          <Text style={[styles.sectionTitle, { color: tema.textPrimary }]}>
+            JOGADORES / TIMES
+          </Text>
+          <Badge label={`${jogadores.length}/${MAX_JOGADORES}`} color={tema.accent} />
         </View>
 
         <View style={styles.playersList}>
           {jogadores.map((nome, indice) => {
             const cor = CORES_JOGADORES[indice % CORES_JOGADORES.length];
             const podeRemover = jogadores.length > MIN_JOGADORES;
+            const focado = indiceFocado === indice;
 
             return (
               <View key={indice} style={styles.playerRow}>
-                <View style={[styles.playerColorDot, { backgroundColor: cor }]} />
+                <View
+                  style={[
+                    styles.playerColorSquare,
+                    {
+                      backgroundColor: cor,
+                      borderColor: tema.border,
+                    },
+                  ]}
+                />
                 <TextInput
                   value={nome}
                   onChangeText={(texto) => handleAlterarNome(indice, texto)}
+                  onFocus={() => setIndiceFocado(indice)}
+                  onBlur={() => setIndiceFocado(null)}
                   placeholder={`Time ${indice + 1}`}
-                  placeholderTextColor={colors.textMuted}
+                  placeholderTextColor={tema.textSecondary}
                   maxLength={24}
                   returnKeyType="done"
-                  style={styles.playerInput}
+                  style={[
+                    styles.playerInput,
+                    {
+                      backgroundColor: tema.surfaceAlt,
+                      borderColor: focado ? tema.accent : tema.borderMuted,
+                      color: tema.textPrimary,
+                    },
+                  ]}
                 />
                 <Pressable
                   accessibilityRole="button"
@@ -203,11 +241,23 @@ export default function SetupScreen() {
                   onPress={() => handleRemoverJogador(indice)}
                   style={({ pressed }) => [
                     styles.removeButton,
-                    !podeRemover && styles.removeButtonDisabled,
-                    pressed && podeRemover && styles.removeButtonPressed,
+                    {
+                      backgroundColor:
+                        pressed && podeRemover ? tema.danger : tema.surfaceAlt,
+                      borderColor: podeRemover ? tema.danger : tema.borderMuted,
+                    },
                   ]}
                 >
-                  <Text style={styles.removeButtonText}>✕</Text>
+                  <Text
+                    style={[
+                      styles.removeButtonText,
+                      {
+                        color: podeRemover ? tema.textPrimary : tema.borderMuted,
+                      },
+                    ]}
+                  >
+                    X
+                  </Text>
                 </Pressable>
               </View>
             );
@@ -226,17 +276,16 @@ export default function SetupScreen() {
       {/* Seção: Categorias */}
       <Card style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Categorias</Text>
-          <Badge
-            label={`${totalCartasSelecionadas} cartas`}
-            color={colors.secondary}
-          />
+          <Text style={[styles.sectionTitle, { color: tema.textPrimary }]}>
+            CATEGORIAS
+          </Text>
+          <Badge label={`${totalCartasSelecionadas} cartas`} color={tema.accent} />
         </View>
 
         <View style={styles.categoriesGrid}>
           {CATEGORIAS_META.map((cat) => {
             const selecionada = categoriasAtivas.includes(cat.id);
-            const corCategoria = categoriaColors[cat.id];
+            const temaCat = TEMAS[cat.id];
             const qtd = contagemPorCategoria[cat.id];
 
             return (
@@ -245,130 +294,231 @@ export default function SetupScreen() {
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: selecionada }}
                 onPress={() => handleAlternarCategoria(cat.id)}
-                style={({ pressed }) => [
-                  styles.categoryChip,
-                  selecionada && {
-                    backgroundColor: `${corCategoria}22`,
-                    borderColor: corCategoria,
+                style={[
+                  styles.categoryBlock,
+                  {
+                    backgroundColor: selecionada ? tema.surfaceAlt : tema.surface,
+                    borderColor: selecionada ? tema.border : tema.borderMuted,
+                    borderWidth: selecionada ? borders.thick : borders.regular,
                   },
-                  pressed && styles.chipPressed,
                 ]}
               >
-                <View style={styles.categoryChipLeft}>
-                  <View
-                    style={[
-                      styles.categoryDot,
-                      {
-                        backgroundColor: selecionada ? corCategoria : colors.textMuted,
-                      },
-                    ]}
-                  />
-                  <Text
-                    style={[
-                      styles.categoryLabel,
-                      selecionada && { color: colors.textPrimary },
-                    ]}
-                  >
-                    {cat.label}
-                  </Text>
-                </View>
-                <Text
+                {/* Amostra lateral sólida com cores reais do tema da categoria */}
+                <View
                   style={[
-                    styles.categoryCount,
-                    selecionada && { color: corCategoria },
+                    styles.categorySwatch,
+                    {
+                      backgroundColor: temaCat.bg,
+                      borderRightColor: tema.border,
+                    },
                   ]}
                 >
-                  {qtd} cartas
-                </Text>
+                  <View
+                    style={[
+                      styles.categorySwatchAccent,
+                      { backgroundColor: temaCat.accent },
+                    ]}
+                  />
+                </View>
+
+                <View style={styles.categoryContent}>
+                  <View style={styles.categoryTextCol}>
+                    <Text
+                      style={[
+                        styles.categoryLabel,
+                        { color: selecionada ? tema.textPrimary : tema.textSecondary },
+                      ]}
+                    >
+                      {cat.label}
+                    </Text>
+                    <Text
+                      style={[styles.categoryCount, { color: tema.textSecondary }]}
+                    >
+                      {qtd} CARTAS
+                    </Text>
+                  </View>
+
+                  {/* Indicador sólido quadrado de seleção */}
+                  <View
+                    style={[
+                      styles.checkSquare,
+                      {
+                        backgroundColor: selecionada ? tema.accent : tema.surface,
+                        borderColor: selecionada ? tema.border : tema.borderMuted,
+                      },
+                    ]}
+                  >
+                    {selecionada ? (
+                      <Text style={[styles.checkMark, { color: tema.textOnAccent }]}>
+                        OK
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
               </Pressable>
             );
           })}
         </View>
 
         {avisoCategoria ? (
-          <Text style={styles.warningText}>{avisoCategoria}</Text>
+          <Text style={[styles.warningText, { color: tema.accent }]}>
+            {avisoCategoria}
+          </Text>
         ) : null}
       </Card>
 
       {/* Seção: Fim de Jogo */}
       <Card style={styles.sectionCard}>
-        <Text style={styles.sectionTitle}>Fim de Jogo</Text>
+        <Text style={[styles.sectionTitle, { color: tema.textPrimary }]}>
+          FIM DE JOGO
+        </Text>
 
-        <View style={styles.segmentedControl}>
+        {/* Seletor segmentado reto */}
+        <View
+          style={[
+            styles.segmentedControl,
+            {
+              backgroundColor: tema.surfaceAlt,
+              borderColor: tema.border,
+            },
+          ]}
+        >
           <Pressable
             accessibilityRole="button"
             onPress={() => setModoFim('pontuacao')}
             style={[
               styles.segmentButton,
-              modoFim === 'pontuacao' && styles.segmentButtonActive,
+              modoFim === 'pontuacao' && { backgroundColor: tema.accent },
             ]}
           >
             <Text
               style={[
                 styles.segmentText,
-                modoFim === 'pontuacao' && styles.segmentTextActive,
+                {
+                  color:
+                    modoFim === 'pontuacao' ? tema.textOnAccent : tema.textPrimary,
+                },
               ]}
             >
-              Por pontos
+              POR PONTOS
             </Text>
           </Pressable>
+
+          <View style={[styles.segmentDivider, { backgroundColor: tema.border }]} />
 
           <Pressable
             accessibilityRole="button"
             onPress={() => setModoFim('rodadas')}
             style={[
               styles.segmentButton,
-              modoFim === 'rodadas' && styles.segmentButtonActive,
+              modoFim === 'rodadas' && { backgroundColor: tema.accent },
             ]}
           >
             <Text
               style={[
                 styles.segmentText,
-                modoFim === 'rodadas' && styles.segmentTextActive,
+                {
+                  color:
+                    modoFim === 'rodadas' ? tema.textOnAccent : tema.textPrimary,
+                },
               ]}
             >
-              Por rodadas
+              POR RODADAS
             </Text>
           </Pressable>
         </View>
 
+        {/* Stepper com botões quadrados e sombra dura leve */}
         <View style={styles.stepperRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Diminuir meta"
-            disabled={valorMetaAtual <= minMeta}
-            onPress={() => handleAjustarMeta(-1)}
-            style={({ pressed }) => [
-              styles.stepperButton,
-              valorMetaAtual <= minMeta && styles.stepperButtonDisabled,
-              pressed && valorMetaAtual > minMeta && styles.chipPressed,
-            ]}
-          >
-            <Text style={styles.stepperButtonText}>−</Text>
-          </Pressable>
+          <View style={styles.stepperBtnWrap}>
+            {valorMetaAtual > minMeta ? (
+              <View
+                pointerEvents="none"
+                style={[styles.stepperShadow, { backgroundColor: tema.shadow }]}
+              />
+            ) : null}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Diminuir meta"
+              disabled={valorMetaAtual <= minMeta}
+              onPress={() => handleAjustarMeta(-1)}
+              style={({ pressed }) => [
+                styles.stepperButton,
+                {
+                  backgroundColor:
+                    valorMetaAtual <= minMeta ? tema.surfaceAlt : tema.surface,
+                  borderColor:
+                    valorMetaAtual <= minMeta ? tema.borderMuted : tema.border,
+                },
+                pressed && valorMetaAtual > minMeta && styles.stepperPressed,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.stepperButtonText,
+                  {
+                    color:
+                      valorMetaAtual <= minMeta
+                        ? tema.textSecondary
+                        : tema.textPrimary,
+                  },
+                ]}
+              >
+                -
+              </Text>
+            </Pressable>
+          </View>
 
           <View style={styles.stepperValueBox}>
-            <Text style={styles.stepperValue}>{valorMetaAtual}</Text>
-            <Text style={styles.stepperUnit}>
-              {modoFim === 'pontuacao' ? 'pontos para vencer' : 'rodadas no total'}
+            <Text style={[styles.stepperValue, { color: tema.textPrimary }]}>
+              {valorMetaAtual}
+            </Text>
+            <Text style={[styles.stepperUnit, { color: tema.textSecondary }]}>
+              {modoFim === 'pontuacao' ? 'PONTOS PARA VENCER' : 'RODADAS NO TOTAL'}
             </Text>
           </View>
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Aumentar meta"
-            disabled={valorMetaAtual >= maxMeta}
-            onPress={() => handleAjustarMeta(1)}
-            style={({ pressed }) => [
-              styles.stepperButton,
-              valorMetaAtual >= maxMeta && styles.stepperButtonDisabled,
-              pressed && valorMetaAtual < maxMeta && styles.chipPressed,
-            ]}
-          >
-            <Text style={styles.stepperButtonText}>+</Text>
-          </Pressable>
+          <View style={styles.stepperBtnWrap}>
+            {valorMetaAtual < maxMeta ? (
+              <View
+                pointerEvents="none"
+                style={[styles.stepperShadow, { backgroundColor: tema.shadow }]}
+              />
+            ) : null}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Aumentar meta"
+              disabled={valorMetaAtual >= maxMeta}
+              onPress={() => handleAjustarMeta(1)}
+              style={({ pressed }) => [
+                styles.stepperButton,
+                {
+                  backgroundColor:
+                    valorMetaAtual >= maxMeta ? tema.surfaceAlt : tema.surface,
+                  borderColor:
+                    valorMetaAtual >= maxMeta ? tema.borderMuted : tema.border,
+                },
+                pressed && valorMetaAtual < maxMeta && styles.stepperPressed,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.stepperButtonText,
+                  {
+                    color:
+                      valorMetaAtual >= maxMeta
+                        ? tema.textSecondary
+                        : tema.textPrimary,
+                  },
+                ]}
+              >
+                +
+              </Text>
+            </Pressable>
+          </View>
         </View>
 
+        {/* Atalhos rápidos */}
         <View style={styles.quickValuesRow}>
           {chipsRapidos.map((valor) => {
             const ativo = valorMetaAtual === valor;
@@ -381,14 +531,19 @@ export default function SetupScreen() {
                     ? setPontuacaoAlvo(valor)
                     : setTotalRodadas(valor)
                 }
-                style={({ pressed }) => [
+                style={[
                   styles.quickChip,
-                  ativo && styles.quickChipActive,
-                  pressed && styles.chipPressed,
+                  {
+                    backgroundColor: ativo ? tema.accent : tema.surfaceAlt,
+                    borderColor: ativo ? tema.border : tema.borderMuted,
+                  },
                 ]}
               >
                 <Text
-                  style={[styles.quickChipText, ativo && styles.quickChipTextActive]}
+                  style={[
+                    styles.quickChipText,
+                    { color: ativo ? tema.textOnAccent : tema.textPrimary },
+                  ]}
                 >
                   {valor}
                 </Text>
@@ -409,26 +564,22 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   backButton: {
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: radii.sm,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  backButtonPressed: {
-    backgroundColor: colors.surfaceElevated,
+    paddingHorizontal: spacing.sm + 4,
+    paddingVertical: spacing.xs + 4,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
   },
   backButtonText: {
-    fontSize: typography.caption.fontSize + 1,
-    fontWeight: '700',
-    color: colors.textPrimary,
+    fontFamily: fonts.extraBold,
+    fontSize: 14,
+    lineHeight: 16,
+    letterSpacing: 0.8,
   },
   headerTitle: {
-    fontSize: typography.title.fontSize,
-    lineHeight: typography.title.lineHeight,
-    fontWeight: typography.title.fontWeight,
-    color: colors.textPrimary,
+    fontFamily: fonts.extraBold,
+    fontSize: 26,
+    lineHeight: 30,
+    letterSpacing: 0.8,
   },
   sectionCard: {
     gap: spacing.md,
@@ -441,10 +592,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   sectionTitle: {
-    fontSize: typography.subtitle.fontSize,
-    lineHeight: typography.subtitle.lineHeight,
-    fontWeight: typography.subtitle.fontWeight,
-    color: colors.textPrimary,
+    fontFamily: fonts.extraBold,
+    fontSize: 20,
+    lineHeight: 24,
+    letterSpacing: 0.8,
   },
   playersList: {
     gap: spacing.sm,
@@ -454,112 +605,114 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
   },
-  playerColorDot: {
-    width: 14,
-    height: 14,
-    borderRadius: radii.full,
+  playerColorSquare: {
+    width: 16,
+    height: 16,
+    borderRadius: sportRadii.none,
+    borderWidth: borders.regular,
   },
   playerInput: {
     flex: 1,
     height: 44,
     paddingHorizontal: spacing.sm + 4,
-    borderRadius: radii.md,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.border,
-    color: colors.textPrimary,
-    fontSize: typography.body.fontSize,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
+    fontSize: 15,
+    fontWeight: '600',
   },
   removeButton: {
-    width: 40,
+    width: 42,
     height: 44,
-    borderRadius: radii.md,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  removeButtonDisabled: {
-    opacity: 0.3,
-  },
-  removeButtonPressed: {
-    backgroundColor: `${colors.danger}33`,
-    borderColor: colors.danger,
   },
   removeButtonText: {
-    color: colors.textSecondary,
-    fontSize: 15,
-    fontWeight: '700',
+    fontFamily: fonts.extraBold,
+    fontSize: 16,
+    lineHeight: 18,
   },
   categoriesGrid: {
     gap: spacing.sm,
   },
-  categoryChip: {
+  categoryBlock: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    borderRadius: sportRadii.xs,
+    overflow: 'hidden',
+  },
+  categorySwatch: {
+    width: 18,
+    borderRightWidth: borders.regular,
+    justifyContent: 'flex-end',
+  },
+  categorySwatchAccent: {
+    height: '40%',
+    width: '100%',
+  },
+  categoryContent: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 4,
-    borderRadius: radii.md,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.border,
+    paddingVertical: spacing.sm + 2,
   },
-  categoryChipLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm + 2,
-  },
-  categoryDot: {
-    width: 10,
-    height: 10,
-    borderRadius: radii.full,
+  categoryTextCol: {
+    gap: 2,
   },
   categoryLabel: {
-    fontSize: typography.body.fontSize,
-    fontWeight: '600',
-    color: colors.textSecondary,
+    fontFamily: fonts.bold,
+    fontSize: 18,
+    lineHeight: 22,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
   },
   categoryCount: {
-    fontSize: typography.caption.fontSize,
-    fontWeight: '700',
-    color: colors.textMuted,
+    fontFamily: fonts.semiBold,
+    fontSize: 12,
+    lineHeight: 14,
+    letterSpacing: 0.8,
   },
-  warningText: {
-    fontSize: typography.caption.fontSize,
-    color: colors.warning,
-    fontWeight: '600',
-  },
-  segmentedControl: {
-    flexDirection: 'row',
-    padding: spacing.xs,
-    borderRadius: radii.md,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-    gap: spacing.xs,
-  },
-  segmentButton: {
-    flex: 1,
-    paddingVertical: spacing.sm + 2,
-    borderRadius: radii.sm,
+  checkSquare: {
+    width: 30,
+    height: 26,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segmentButtonActive: {
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.primary,
+  checkMark: {
+    fontFamily: fonts.extraBold,
+    fontSize: 12,
+    lineHeight: 14,
+    letterSpacing: 0.5,
+  },
+  warningText: {
+    ...sportTypography.caption,
+    fontWeight: '700',
+  },
+  segmentedControl: {
+    flexDirection: 'row',
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.thick,
+    overflow: 'hidden',
+  },
+  segmentButton: {
+    flex: 1,
+    paddingVertical: spacing.sm + 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  segmentDivider: {
+    width: borders.thick,
   },
   segmentText: {
-    fontSize: typography.caption.fontSize + 1,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  segmentTextActive: {
-    color: colors.primary,
-    fontWeight: '700',
+    fontFamily: fonts.extraBold,
+    fontSize: 15,
+    lineHeight: 18,
+    letterSpacing: 0.8,
   },
   stepperRow: {
     flexDirection: 'row',
@@ -567,23 +720,33 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.md,
   },
+  stepperBtnWrap: {
+    position: 'relative',
+    paddingRight: hardShadow.sm.x,
+    paddingBottom: hardShadow.sm.y,
+  },
+  stepperShadow: {
+    position: 'absolute',
+    top: hardShadow.sm.y,
+    left: hardShadow.sm.x,
+    right: 0,
+    bottom: 0,
+    borderRadius: sportRadii.xs,
+  },
   stepperButton: {
     width: 48,
     height: 48,
-    borderRadius: radii.md,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.thick,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepperButtonDisabled: {
-    opacity: 0.35,
+  stepperPressed: {
+    transform: [{ translateX: hardShadow.sm.x }, { translateY: hardShadow.sm.y }],
   },
   stepperButtonText: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: colors.textPrimary,
+    fontFamily: fonts.extraBold,
+    fontSize: 26,
     lineHeight: 28,
   },
   stepperValueBox: {
@@ -591,14 +754,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   stepperValue: {
-    fontSize: typography.display.fontSize,
-    lineHeight: typography.display.lineHeight,
-    fontWeight: typography.display.fontWeight,
-    color: colors.textPrimary,
+    ...sportTypography.scoreboard,
+    fontSize: 44,
+    lineHeight: 48,
   },
   stepperUnit: {
-    fontSize: typography.caption.fontSize,
-    color: colors.textSecondary,
+    fontFamily: fonts.semiBold,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0.8,
   },
   quickValuesRow: {
     flexDirection: 'row',
@@ -607,25 +771,14 @@ const styles = StyleSheet.create({
   quickChip: {
     flex: 1,
     paddingVertical: spacing.sm,
-    borderRadius: radii.sm,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
     alignItems: 'center',
   },
-  quickChipActive: {
-    backgroundColor: `${colors.primary}22`,
-    borderColor: colors.primary,
-  },
   quickChipText: {
-    fontSize: typography.caption.fontSize + 1,
-    fontWeight: '700',
-    color: colors.textSecondary,
-  },
-  quickChipTextActive: {
-    color: colors.primary,
-  },
-  chipPressed: {
-    opacity: 0.85,
+    fontFamily: fonts.extraBold,
+    fontSize: 16,
+    lineHeight: 20,
+    fontVariant: ['tabular-nums'],
   },
 });

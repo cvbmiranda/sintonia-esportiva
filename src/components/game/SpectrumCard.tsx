@@ -1,13 +1,20 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { categoriaColors, colors, radii, spacing, typography } from '../../theme/tokens';
+import { useTema } from '../../theme/ThemeContext';
+import {
+  borders,
+  fonts,
+  spacing,
+  sportRadii,
+  sportTypography,
+} from '../../theme/tokens';
 import type { Carta, CategoriaCarta } from '../../types/game';
 import { Badge } from '../ui/Badge';
 import { Card } from '../ui/Card';
 
 const ROTULO_CATEGORIA: Record<CategoriaCarta, string> = {
-  futebol: 'Futebol',
-  basquete: 'Basquete',
-  geral: 'Geral Esportivo',
+  futebol: 'FUTEBOL',
+  basquete: 'BASQUETE',
+  geral: 'GERAL ESPORTIVO',
 };
 
 export interface SpectrumCardProps {
@@ -16,31 +23,65 @@ export interface SpectrumCardProps {
 }
 
 export function SpectrumCard({ carta, compacto = false }: SpectrumCardProps) {
-  const corCategoria = categoriaColors[carta.categoria];
+  const tema = useTema();
 
   return (
-    <Card elevated style={[styles.card, compacto && styles.cardCompact]}>
+    <Card style={[styles.card, compacto && styles.cardCompact]}>
       <View style={styles.topRow}>
         <Badge
           label={ROTULO_CATEGORIA[carta.categoria]}
-          color={corCategoria}
+          color={tema.accent}
           style={compacto ? styles.badgeCompact : undefined}
         />
       </View>
 
       <View style={[styles.polesRow, compacto && styles.polesRowCompact]}>
-        <View style={[styles.poleBoxLeft, compacto && styles.poleBoxCompact]}>
-          <Text style={styles.arrowLabel}>← ESQUERDA</Text>
-          <Text style={[styles.poleTextLeft, compacto && styles.poleTextCompact]}>
+        <View
+          style={[
+            styles.poleBoxLeft,
+            compacto && styles.poleBoxCompact,
+            {
+              backgroundColor: tema.surfaceAlt,
+              borderColor: tema.borderMuted,
+            },
+          ]}
+        >
+          <Text style={[styles.arrowLabel, { color: tema.textSecondary }]}>
+            ← ESQUERDA
+          </Text>
+          <Text
+            style={[
+              styles.poleTextLeft,
+              compacto && styles.poleTextCompact,
+              { color: tema.textPrimary },
+            ]}
+          >
             {carta.esquerda}
           </Text>
         </View>
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: tema.border }]} />
 
-        <View style={[styles.poleBoxRight, compacto && styles.poleBoxCompact]}>
-          <Text style={styles.arrowLabel}>DIREITA →</Text>
-          <Text style={[styles.poleTextRight, compacto && styles.poleTextCompact]}>
+        <View
+          style={[
+            styles.poleBoxRight,
+            compacto && styles.poleBoxCompact,
+            {
+              backgroundColor: tema.surfaceAlt,
+              borderColor: tema.borderMuted,
+            },
+          ]}
+        >
+          <Text style={[styles.arrowLabel, { color: tema.textSecondary }]}>
+            DIREITA →
+          </Text>
+          <Text
+            style={[
+              styles.poleTextRight,
+              compacto && styles.poleTextCompact,
+              { color: tema.textPrimary },
+            ]}
+          >
             {carta.direita}
           </Text>
         </View>
@@ -68,7 +109,7 @@ const styles = StyleSheet.create({
   polesRow: {
     flexDirection: 'row',
     alignItems: 'stretch',
-    gap: spacing.sm + 4,
+    gap: spacing.sm + 2,
   },
   polesRowCompact: {
     gap: spacing.sm,
@@ -78,10 +119,8 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     justifyContent: 'center',
     gap: spacing.xs,
-    backgroundColor: colors.surface,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
     paddingHorizontal: spacing.sm + 4,
     paddingVertical: spacing.sm + 4,
   },
@@ -90,10 +129,8 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'center',
     gap: spacing.xs,
-    backgroundColor: colors.surface,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
     paddingHorizontal: spacing.sm + 4,
     paddingVertical: spacing.sm + 4,
   },
@@ -103,34 +140,26 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   divider: {
-    width: 2,
-    borderRadius: radii.full,
-    backgroundColor: colors.border,
+    width: borders.regular,
     marginVertical: spacing.xs,
   },
   arrowLabel: {
-    fontSize: 10,
+    fontFamily: fonts.semiBold,
+    fontSize: 11,
     lineHeight: 14,
-    fontWeight: '700',
-    letterSpacing: 0.8,
-    color: colors.textMuted,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
   poleTextLeft: {
-    fontSize: typography.body.fontSize,
-    lineHeight: 21,
-    fontWeight: '700',
-    color: colors.textPrimary,
+    ...sportTypography.cardExtreme,
     textAlign: 'left',
   },
   poleTextRight: {
-    fontSize: typography.body.fontSize,
-    lineHeight: 21,
-    fontWeight: '700',
-    color: colors.textPrimary,
+    ...sportTypography.cardExtreme,
     textAlign: 'right',
   },
   poleTextCompact: {
-    fontSize: typography.body.fontSize - 1,
-    lineHeight: 19,
+    fontSize: 18,
+    lineHeight: 21,
   },
 });
