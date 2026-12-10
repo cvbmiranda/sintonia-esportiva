@@ -10,7 +10,9 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, spacing } from '../../theme/tokens';
+import { ThemeProvider, useTema } from '../../theme/ThemeContext';
+import { borders, spacing, type TemaId } from '../../theme/tokens';
+import { CourtBackground } from './CourtBackground';
 
 export interface ScreenProps {
   children: ReactNode;
@@ -18,46 +20,78 @@ export interface ScreenProps {
   style?: StyleProp<ViewStyle>;
   contentContainerStyle?: StyleProp<ViewStyle>;
   footer?: ReactNode;
+  tema?: TemaId;
 }
 
-export function Screen({
+function ScreenContent({
   children,
   scroll = false,
   style,
   contentContainerStyle,
   footer,
-}: ScreenProps) {
+}: Omit<ScreenProps, 'tema'>) {
+  const tema = useTema();
+
   return (
-    <SafeAreaView style={[styles.safeArea, style]} edges={['top', 'right', 'bottom', 'left']}>
-      <StatusBar style="light" />
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
-        <View style={styles.frame}>
-          {scroll ? (
-            <ScrollView
-              style={styles.flex}
-              contentContainerStyle={[styles.scrollContent, contentContainerStyle]}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
-              {children}
-            </ScrollView>
-          ) : (
-            <View style={[styles.body, contentContainerStyle]}>{children}</View>
-          )}
-          {footer ? <View style={styles.footer}>{footer}</View> : null}
-        </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    <View style={[styles.root, { backgroundColor: tema.bg }]}>
+      <CourtBackground tema={tema} />
+      <SafeAreaView style={[styles.safeArea, style]} edges={['top', 'right', 'bottom', 'left']}>
+        <StatusBar style={tema.statusBarStyle} />
+        <KeyboardAvoidingView
+          style={styles.flex}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <View style={styles.frame}>
+            {scroll ? (
+              <ScrollView
+                style={styles.flex}
+                contentContainerStyle={[styles.scrollContent, contentContainerStyle]}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+              >
+                {children}
+              </ScrollView>
+            ) : (
+              <View style={[styles.body, contentContainerStyle]}>{children}</View>
+            )}
+            {footer ? (
+              <View
+                style={[
+                  styles.footer,
+                  {
+                    backgroundColor: tema.bg,
+                    borderTopColor: tema.borderMuted,
+                  },
+                ]}
+              >
+                {footer}
+              </View>
+            ) : null}
+          </View>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </View>
   );
 }
 
+export function Screen({ tema, ...props }: ScreenProps) {
+  if (tema) {
+    return (
+      <ThemeProvider tema={tema}>
+        <ScreenContent {...props} />
+      </ThemeProvider>
+    );
+  }
+
+  return <ScreenContent {...props} />;
+}
+
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   flex: {
     flex: 1,
@@ -81,10 +115,8 @@ const styles = StyleSheet.create({
   },
   footer: {
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
+    paddingTop: spacing.sm + 2,
     paddingBottom: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    backgroundColor: colors.background,
+    borderTopWidth: borders.regular,
   },
 });

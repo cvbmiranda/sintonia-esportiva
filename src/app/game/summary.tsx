@@ -1,6 +1,6 @@
 import { Redirect, router, type Href } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Svg, { Path, Polygon, Rect } from 'react-native-svg';
 import { Scoreboard } from '../../components/game/Scoreboard';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -8,43 +8,63 @@ import { Card } from '../../components/ui/Card';
 import { Screen } from '../../components/ui/Screen';
 import { calcularResumoPartida } from '../../engine/match';
 import { useGameStore } from '../../store/useGameStore';
-import { colors, radii, spacing, typography } from '../../theme/tokens';
+import {
+  borders,
+  fonts,
+  spacing,
+  sportRadii,
+  sportTypography,
+  TEMAS,
+} from '../../theme/tokens';
 
 function EmblemaTrofeu() {
+  const tema = TEMAS.geral;
+
   return (
     <View style={styles.trophyBox}>
-      <Svg width={58} height={58} viewBox="0 0 76 76">
-        {/* Halo de destaque */}
-        <Circle cx={38} cy={38} r={34} fill={`${colors.warning}1A`} stroke={`${colors.warning}55`} strokeWidth={1.5} />
+      <Svg width={68} height={68} viewBox="0 0 76 76">
+        {/* Sombra dura da placa chanfrada */}
+        <Polygon
+          points="16,8 64,8 72,16 72,64 64,72 16,72 8,64 8,16"
+          fill={tema.shadow}
+        />
+        {/* Placa chanfrada sólida */}
+        <Polygon
+          points="12,4 60,4 68,12 68,60 60,68 12,68 4,60 4,12"
+          fill={tema.surfaceAlt}
+          stroke={tema.border}
+          strokeWidth={3}
+        />
         {/* Alças laterais */}
         <Path
-          d="M 22 24 H 15 C 15 34 20 39 26 39"
-          stroke={colors.warning}
+          d="M 22 22 H 15 C 15 31 19 36 25 36"
+          stroke={tema.accent}
           strokeWidth={3}
-          strokeLinecap="round"
           fill="none"
         />
         <Path
-          d="M 54 24 H 61 C 61 34 56 39 50 39"
-          stroke={colors.warning}
+          d="M 50 22 H 57 C 57 31 53 36 47 36"
+          stroke={tema.accent}
           strokeWidth={3}
-          strokeLinecap="round"
           fill="none"
         />
         {/* Taça */}
         <Path
-          d="M 22 20 H 54 V 33 C 54 43 47 49 38 49 C 29 49 22 43 22 33 Z"
-          fill={colors.warning}
+          d="M 22 18 H 50 V 30 C 50 39 44 45 36 45 C 28 45 22 39 22 30 Z"
+          fill={tema.accent}
+          stroke={tema.shadow}
+          strokeWidth={2}
         />
         {/* Haste e base */}
-        <Rect x={34} y={49} width={8} height={8} rx={2} fill={colors.secondary} />
-        <Rect x={26} y={56} width={24} height={5} rx={2.5} fill={colors.warning} />
+        <Rect x={32} y={45} width={8} height={7} fill={tema.border} />
+        <Rect x={24} y={51} width={24} height={5} fill={tema.accent} stroke={tema.shadow} strokeWidth={1.5} />
       </Svg>
     </View>
   );
 }
 
 export default function SummaryScreen() {
+  const tema = TEMAS.geral;
   const partida = useGameStore((state) => state.partida);
   const iniciarNovaPartida = useGameStore((state) => state.iniciarNovaPartida);
   const encerrarPartidaAtual = useGameStore((state) => state.encerrarPartidaAtual);
@@ -77,6 +97,7 @@ export default function SummaryScreen() {
 
   return (
     <Screen
+      tema="geral"
       scroll
       footer={
         <View style={styles.footerActions}>
@@ -104,15 +125,15 @@ export default function SummaryScreen() {
       }
     >
       <View style={styles.content}>
-        {/* Celebração do vencedor / empate */}
-        <Card elevated style={styles.heroCard}>
+        {/* Cabeçalho celebrando campeão ou empate */}
+        <Card style={styles.heroCard}>
           <EmblemaTrofeu />
           <Badge
-            label={ehEmpate ? 'Fim de jogo · Empate' : 'Fim de jogo'}
-            color={colors.warning}
+            label={ehEmpate ? 'Fim de jogo • Empate' : 'Fim de jogo'}
+            color={tema.accent}
           />
 
-          <Text style={styles.headline}>
+          <Text style={[styles.headline, { color: tema.textPrimary }]}>
             {ehEmpate ? 'EMPATE TÉCNICO!' : 'CAMPEÃO DA RESENHA'}
           </Text>
 
@@ -121,16 +142,28 @@ export default function SummaryScreen() {
               <View
                 key={vencedor.id}
                 style={[
-                  styles.winnerPill,
+                  styles.winnerPlaque,
                   {
-                    borderColor: vencedor.cor,
-                    backgroundColor: `${vencedor.cor}22`,
+                    backgroundColor: tema.surfaceAlt,
+                    borderColor: tema.accent,
                   },
                 ]}
               >
-                <View style={[styles.winnerDot, { backgroundColor: vencedor.cor }]} />
-                <Text style={styles.winnerName}>{vencedor.nome}</Text>
-                <Text style={styles.winnerScore}>{vencedor.pontuacao} pts</Text>
+                <View
+                  style={[
+                    styles.winnerSquare,
+                    {
+                      backgroundColor: vencedor.cor,
+                      borderColor: tema.border,
+                    },
+                  ]}
+                />
+                <Text style={[styles.winnerName, { color: tema.textPrimary }]}>
+                  {vencedor.nome}
+                </Text>
+                <Text style={[styles.winnerScore, { color: tema.accent }]}>
+                  {vencedor.pontuacao} PTS
+                </Text>
               </View>
             ))}
           </View>
@@ -143,28 +176,62 @@ export default function SummaryScreen() {
           vencedorIds={partida.vencedorIds}
         />
 
-        {/* Resumo estatístico da partida */}
+        {/* Súmula da partida */}
         <Card style={styles.statsCard}>
-          <Text style={styles.statsTitle}>Resumo da partida</Text>
+          <Text style={[styles.statsTitle, { color: tema.textPrimary }]}>
+            SÚMULA DA PARTIDA
+          </Text>
 
           <View style={styles.statsGrid}>
-            <View style={styles.statBox}>
-              <Text style={styles.statValue}>{resumo.totalRodadas}</Text>
-              <Text style={styles.statLabel}>Rodadas</Text>
+            <View
+              style={[
+                styles.statBox,
+                {
+                  backgroundColor: tema.surfaceAlt,
+                  borderColor: tema.borderMuted,
+                },
+              ]}
+            >
+              <Text style={[styles.statValue, { color: tema.textPrimary }]}>
+                {resumo.totalRodadas}
+              </Text>
+              <Text style={[styles.statLabel, { color: tema.textSecondary }]}>
+                RODADAS
+              </Text>
             </View>
 
-            <View style={styles.statBox}>
-              <Text style={[styles.statValue, { color: colors.warning }]}>
+            <View
+              style={[
+                styles.statBox,
+                {
+                  backgroundColor: tema.surfaceAlt,
+                  borderColor: tema.borderMuted,
+                },
+              ]}
+            >
+              <Text style={[styles.statValue, { color: tema.accent }]}>
                 {resumo.acertosEmCheio}
               </Text>
-              <Text style={styles.statLabel}>Na gaveta</Text>
+              <Text style={[styles.statLabel, { color: tema.textSecondary }]}>
+                NA GAVETA
+              </Text>
             </View>
 
-            <View style={styles.statBox}>
-              <Text style={[styles.statValue, { color: colors.primary }]}>
+            <View
+              style={[
+                styles.statBox,
+                {
+                  backgroundColor: tema.surfaceAlt,
+                  borderColor: tema.borderMuted,
+                },
+              ]}
+            >
+              <Text style={[styles.statValue, { color: tema.textPrimary }]}>
                 {resumo.totalPontos}
               </Text>
-              <Text style={styles.statLabel}>Total pts</Text>
+              <Text style={[styles.statLabel, { color: tema.textSecondary }]}>
+                TOTAL PTS
+              </Text>
             </View>
           </View>
         </Card>
@@ -187,12 +254,10 @@ const styles = StyleSheet.create({
     marginBottom: 0,
   },
   headline: {
-    fontSize: typography.title.fontSize - 1,
-    lineHeight: 28,
-    fontWeight: '800',
-    color: colors.textPrimary,
+    ...sportTypography.display,
+    fontSize: 30,
+    lineHeight: 34,
     textAlign: 'center',
-    letterSpacing: 0.5,
   },
   winnersWrap: {
     flexDirection: 'row',
@@ -201,38 +266,43 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginTop: 2,
   },
-  winnerPill: {
+  winnerPlaque: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: radii.full,
-    borderWidth: 1.5,
+    paddingVertical: spacing.xs + 4,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
   },
-  winnerDot: {
-    width: 10,
-    height: 10,
-    borderRadius: radii.full,
+  winnerSquare: {
+    width: 14,
+    height: 14,
+    borderRadius: sportRadii.none,
+    borderWidth: borders.regular,
   },
   winnerName: {
-    fontSize: typography.body.fontSize,
-    fontWeight: '800',
-    color: colors.textPrimary,
+    fontFamily: fonts.extraBold,
+    fontSize: 18,
+    lineHeight: 22,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
   },
   winnerScore: {
-    fontSize: typography.caption.fontSize + 1,
-    fontWeight: '700',
-    color: colors.textSecondary,
+    fontFamily: fonts.extraBold,
+    fontSize: 16,
+    lineHeight: 20,
+    fontVariant: ['tabular-nums'],
   },
   statsCard: {
     gap: spacing.sm + 2,
     padding: spacing.sm + 4,
   },
   statsTitle: {
-    fontSize: typography.subtitle.fontSize,
-    fontWeight: '700',
-    color: colors.textPrimary,
+    fontFamily: fonts.extraBold,
+    fontSize: 20,
+    lineHeight: 24,
+    letterSpacing: 0.8,
   },
   statsGrid: {
     flexDirection: 'row',
@@ -244,22 +314,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: spacing.sm + 2,
     paddingHorizontal: spacing.sm,
-    borderRadius: radii.md,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
     gap: 2,
   },
   statValue: {
-    fontSize: typography.title.fontSize,
-    lineHeight: 28,
-    fontWeight: '800',
-    color: colors.textPrimary,
+    fontFamily: fonts.extraBold,
+    fontSize: 28,
+    lineHeight: 32,
+    fontVariant: ['tabular-nums'],
   },
   statLabel: {
-    fontSize: typography.caption.fontSize,
-    fontWeight: '600',
-    color: colors.textSecondary,
+    fontFamily: fonts.bold,
+    fontSize: 12,
+    lineHeight: 15,
+    letterSpacing: 0.8,
     textAlign: 'center',
   },
   footerActions: {

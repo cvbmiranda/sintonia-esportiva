@@ -3,75 +3,103 @@ import { useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
-  Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import Svg, { Circle, Line, Path } from 'react-native-svg';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Circle, Line, Path, Polygon } from 'react-native-svg';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { CourtBackground } from '../components/ui/CourtBackground';
 import { Screen } from '../components/ui/Screen';
 import { useGameStore } from '../store/useGameStore';
-import { colors, radii, spacing, typography } from '../theme/tokens';
+import {
+  borders,
+  fonts,
+  spacing,
+  sportRadii,
+  sportTypography,
+  TEMAS,
+} from '../theme/tokens';
 import { obterRotaPorFase } from '../utils/navigation';
 
 const PASSOS_COMO_JOGAR = [
   'Monte os times ou jogadores (de 2 a 8), escolha as categorias esportivas e o critério de fim de jogo.',
-  'Em cada rodada, um participante é o Psíquico da vez e vê secretamente onde está o alvo no espectro.',
-  'O Psíquico fala uma única dica esportiva que represente aquela posição entre os dois extremos da carta.',
-  'Os demais debatem na resenha e posicionam o ponteiro no termômetro onde acham que está o alvo.',
-  'Quanto mais perto do centro, mais pontos (4 em cheio, 3 perto, 2 mais ou menos). Ganha quem liderar no fim!',
+  'Em cada rodada, o Narrador da vez recebe o celular em segredo e vê onde está o alvo no mostrador.',
+  'O Narrador fala uma única dica esportiva que represente exatamente aquela posição entre os dois extremos.',
+  'Depois é hora de passar a bola: o grupo debate a dica e posiciona o ponteiro no ponto escolhido.',
+  'Quanto mais perto do centro, mais pontos (4 na gaveta, 3 perto, 2 na trave). Ganha quem liderar o placar!',
 ] as const;
 
 function EmblemaSintonia() {
+  const tema = TEMAS.geral;
+
   return (
-    <View style={styles.emblemContainer}>
-      <Svg width={132} height={82} viewBox="0 0 132 82">
-        {/* Arco base do dial */}
+    <View style={styles.emblemWrap}>
+      <Svg width={136} height={96} viewBox="0 0 136 96">
+        {/* Sombra dura da placa chanfrada */}
+        <Polygon
+          points="20,10 124,10 134,20 134,82 124,92 20,92 10,82 10,20"
+          fill={tema.shadow}
+        />
+        {/* Placa octogonal/chanfrada sólida */}
+        <Polygon
+          points="16,6 120,6 130,16 130,78 120,88 16,88 6,78 6,16"
+          fill={tema.surface}
+          stroke={tema.border}
+          strokeWidth={3}
+        />
+        {/* Arco base do mostrador */}
         <Path
-          d="M 16 70 A 50 50 0 0 1 116 70"
-          stroke={colors.border}
-          strokeWidth={10}
-          strokeLinecap="round"
+          d="M 26 68 A 42 42 0 0 1 110 68"
+          stroke={tema.borderMuted}
+          strokeWidth={8}
           fill="none"
         />
-        {/* Arco verde (lado esquerdo/principal) */}
+        {/* Faixa de destaque âmbar */}
         <Path
-          d="M 16 70 A 50 50 0 0 1 66 20"
-          stroke={colors.primary}
-          strokeWidth={10}
-          strokeLinecap="round"
+          d="M 68 26 A 42 42 0 0 1 102 44"
+          stroke={tema.accent}
+          strokeWidth={8}
           fill="none"
         />
-        {/* Arco laranja (zona de sintonia) */}
-        <Path
-          d="M 66 20 A 50 50 0 0 1 106 40"
-          stroke={colors.secondary}
-          strokeWidth={10}
-          strokeLinecap="round"
-          fill="none"
-        />
-        {/* Ponteiro apontando para a zona quente */}
+        {/* Linha de base do mostrador */}
         <Line
-          x1={66}
-          y1={70}
-          x2={86}
-          y2={30}
-          stroke={colors.warning}
-          strokeWidth={4}
-          strokeLinecap="round"
+          x1={22}
+          y1={68}
+          x2={114}
+          y2={68}
+          stroke={tema.border}
+          strokeWidth={2.5}
         />
-        {/* Pivô central */}
-        <Circle cx={66} cy={70} r={7} fill={colors.textPrimary} />
-        <Circle cx={66} cy={70} r={3} fill={colors.background} />
+        {/* Ponteiro apontando para a zona âmbar */}
+        <Line
+          x1={68}
+          y1={68}
+          x2={86}
+          y2={32}
+          stroke={tema.accent}
+          strokeWidth={4}
+        />
+        {/* Pivô sólido */}
+        <Circle
+          cx={68}
+          cy={68}
+          r={7}
+          fill={tema.textPrimary}
+          stroke={tema.shadow}
+          strokeWidth={2}
+        />
+        <Circle cx={68} cy={68} r={2.5} fill={tema.accent} />
       </Svg>
     </View>
   );
 }
 
 export default function HomeScreen() {
+  const tema = TEMAS.geral;
   const partida = useGameStore((state) => state.partida);
   const hidratado = useGameStore((state) => state._hidratado);
   const [modalRegrasVisivel, setModalRegrasVisivel] = useState(false);
@@ -88,37 +116,59 @@ export default function HomeScreen() {
   };
 
   return (
-    <Screen contentContainerStyle={styles.container}>
+    <Screen tema="geral" contentContainerStyle={styles.container}>
       <View style={styles.hero}>
         <EmblemaSintonia />
-        <Badge label="Jogo de Mesa Offline" color={colors.primary} style={styles.heroBadge} />
-        <Text style={styles.title}>SINTONIA ESPORTIVA</Text>
-        <Text style={styles.subtitle}>O termômetro esportivo da resenha</Text>
+        <Badge label="Jogo de mesa offline" color={tema.accent} style={styles.heroBadge} />
+        <Text style={[styles.title, { color: tema.textPrimary }]}>SINTONIA ESPORTIVA</Text>
+        <Text style={[styles.subtitle, { color: tema.textSecondary }]}>
+          O termômetro esportivo da resenha
+        </Text>
       </View>
 
       <View style={styles.actionsSection}>
         {!hidratado ? (
           <View style={styles.loadingBox}>
-            <ActivityIndicator size="small" color={colors.primary} />
-            <Text style={styles.loadingText}>Carregando partida...</Text>
+            <ActivityIndicator size="small" color={tema.accent} />
+            <Text style={[styles.loadingText, { color: tema.textSecondary }]}>
+              Carregando partida...
+            </Text>
           </View>
         ) : temPartidaAtiva && partida ? (
           <>
-            <Card elevated style={styles.activeCard}>
+            <Card style={styles.activeCard}>
               <View style={styles.activeCardHeader}>
-                <Badge label="Partida em andamento" color={colors.secondary} />
-                <Text style={styles.roundText}>
-                  Rodada {partida.rodadaAtual?.numero ?? partida.historicoRodadas.length}
+                <Badge label="Partida em andamento" color={tema.accent} />
+                <Text style={[styles.roundText, { color: tema.textSecondary }]}>
+                  RODADA {partida.rodadaAtual?.numero ?? partida.historicoRodadas.length}
                 </Text>
               </View>
 
               <View style={styles.playersWrap}>
                 {partida.jogadores.map((jogador) => (
-                  <View key={jogador.id} style={styles.playerChip}>
+                  <View
+                    key={jogador.id}
+                    style={[
+                      styles.playerChip,
+                      {
+                        backgroundColor: tema.surfaceAlt,
+                        borderColor: tema.borderMuted,
+                      },
+                    ]}
+                  >
                     <View
-                      style={[styles.playerDot, { backgroundColor: jogador.cor }]}
+                      style={[
+                        styles.playerSquare,
+                        {
+                          backgroundColor: jogador.cor,
+                          borderColor: tema.border,
+                        },
+                      ]}
                     />
-                    <Text style={styles.playerChipText} numberOfLines={1}>
+                    <Text
+                      style={[styles.playerChipText, { color: tema.textPrimary }]}
+                      numberOfLines={1}
+                    >
                       {jogador.nome} ({jogador.pontuacao})
                     </Text>
                   </View>
@@ -159,39 +209,53 @@ export default function HomeScreen() {
 
       <Modal
         visible={modalRegrasVisivel}
-        transparent
-        animationType="fade"
+        animationType="slide"
         onRequestClose={() => setModalRegrasVisivel(false)}
       >
-        <View style={styles.modalOverlay}>
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => setModalRegrasVisivel(false)}
-          />
-          <Card elevated style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Como jogar</Text>
-              <Badge label="5 passos" color={colors.primary} />
-            </View>
-
-            <View style={styles.stepsList}>
-              {PASSOS_COMO_JOGAR.map((passo, indice) => (
-                <View key={indice} style={styles.stepRow}>
-                  <View style={styles.stepNumber}>
-                    <Text style={styles.stepNumberText}>{indice + 1}</Text>
-                  </View>
-                  <Text style={styles.stepText}>{passo}</Text>
+        <View style={[styles.modalRoot, { backgroundColor: tema.bg }]}>
+          <CourtBackground tema={tema} />
+          <SafeAreaView style={styles.modalSafe} edges={['top', 'right', 'bottom', 'left']}>
+            <View style={styles.modalFrame}>
+              <Card style={styles.modalCard}>
+                <View style={styles.modalHeader}>
+                  <Text style={[styles.modalTitle, { color: tema.textPrimary }]}>
+                    COMO JOGAR
+                  </Text>
+                  <Badge label="5 passos" color={tema.accent} />
                 </View>
-              ))}
-            </View>
 
-            <Button
-              label="Entendi"
-              variant="primary"
-              fullWidth
-              onPress={() => setModalRegrasVisivel(false)}
-            />
-          </Card>
+                <View style={styles.stepsList}>
+                  {PASSOS_COMO_JOGAR.map((passo, indice) => (
+                    <View key={indice} style={styles.stepRow}>
+                      <View
+                        style={[
+                          styles.stepNumber,
+                          {
+                            backgroundColor: tema.accent,
+                            borderColor: tema.border,
+                          },
+                        ]}
+                      >
+                        <Text style={[styles.stepNumberText, { color: tema.textOnAccent }]}>
+                          {indice + 1}
+                        </Text>
+                      </View>
+                      <Text style={[styles.stepText, { color: tema.textSecondary }]}>
+                        {passo}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+
+                <Button
+                  label="Entendi"
+                  variant="primary"
+                  fullWidth
+                  onPress={() => setModalRegrasVisivel(false)}
+                />
+              </Card>
+            </View>
+          </SafeAreaView>
         </View>
       </Modal>
     </Screen>
@@ -207,32 +271,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: spacing.lg,
   },
-  emblemContainer: {
+  emblemWrap: {
     marginBottom: spacing.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.xl,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   heroBadge: {
     alignSelf: 'center',
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm + 4,
   },
   title: {
-    fontSize: typography.display.fontSize,
-    lineHeight: typography.display.lineHeight,
-    fontWeight: typography.display.fontWeight,
-    color: colors.textPrimary,
+    ...sportTypography.display,
+    fontSize: 38,
+    lineHeight: 40,
     textAlign: 'center',
-    letterSpacing: 1,
   },
   subtitle: {
-    marginTop: spacing.sm,
-    fontSize: typography.body.fontSize,
-    lineHeight: typography.body.lineHeight,
-    color: colors.textSecondary,
+    ...sportTypography.body,
+    marginTop: spacing.xs + 2,
     textAlign: 'center',
   },
   actionsSection: {
@@ -247,8 +301,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.lg,
   },
   loadingText: {
-    fontSize: typography.caption.fontSize,
-    color: colors.textSecondary,
+    ...sportTypography.caption,
   },
   activeCard: {
     gap: spacing.md,
@@ -260,9 +313,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   roundText: {
-    fontSize: typography.caption.fontSize,
-    fontWeight: '700',
-    color: colors.textSecondary,
+    fontFamily: fonts.bold,
+    fontSize: 13,
+    lineHeight: 16,
+    letterSpacing: 0.8,
   },
   playersWrap: {
     flexDirection: 'row',
@@ -272,35 +326,39 @@ const styles = StyleSheet.create({
   playerChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs + 2,
+    gap: spacing.sm,
     paddingHorizontal: spacing.sm + 2,
     paddingVertical: spacing.xs + 2,
-    borderRadius: radii.full,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
     maxWidth: '100%',
   },
-  playerDot: {
-    width: 8,
-    height: 8,
-    borderRadius: radii.full,
+  playerSquare: {
+    width: 12,
+    height: 12,
+    borderRadius: sportRadii.none,
+    borderWidth: borders.regular,
   },
   playerChipText: {
-    fontSize: typography.caption.fontSize,
-    color: colors.textPrimary,
-    fontWeight: '600',
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '700',
   },
-  modalOverlay: {
+  modalRoot: {
     flex: 1,
-    backgroundColor: 'rgba(2, 6, 23, 0.78)',
+  },
+  modalSafe: {
+    flex: 1,
+  },
+  modalFrame: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
     padding: spacing.md,
   },
   modalCard: {
-    width: '100%',
-    maxWidth: 440,
     gap: spacing.md,
   },
   modalHeader: {
@@ -309,10 +367,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   modalTitle: {
-    fontSize: typography.title.fontSize,
-    lineHeight: typography.title.lineHeight,
-    fontWeight: typography.title.fontWeight,
-    color: colors.textPrimary,
+    ...sportTypography.title,
   },
   stepsList: {
     gap: spacing.sm + 4,
@@ -323,25 +378,23 @@ const styles = StyleSheet.create({
     gap: spacing.sm + 4,
   },
   stepNumber: {
-    width: 24,
-    height: 24,
-    borderRadius: radii.full,
-    backgroundColor: `${colors.primary}22`,
-    borderWidth: 1,
-    borderColor: `${colors.primary}66`,
+    width: 26,
+    height: 26,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 1,
   },
   stepNumberText: {
-    fontSize: typography.label.fontSize,
-    fontWeight: '700',
-    color: colors.primary,
+    fontFamily: fonts.extraBold,
+    fontSize: 14,
+    lineHeight: 16,
   },
   stepText: {
     flex: 1,
-    fontSize: typography.caption.fontSize + 1,
+    ...sportTypography.body,
+    fontSize: 14,
     lineHeight: 20,
-    color: colors.textSecondary,
   },
 });

@@ -1,14 +1,22 @@
 import { Redirect, router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Dial } from '../../components/game/Dial';
+import { RoundHeader } from '../../components/game/RoundHeader';
 import { SpectrumCard } from '../../components/game/SpectrumCard';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Screen } from '../../components/ui/Screen';
 import { useGameStore } from '../../store/useGameStore';
-import { colors, radii, spacing, typography } from '../../theme/tokens';
+import {
+  borders,
+  fonts,
+  obterTemaPorCategoria,
+  spacing,
+  sportRadii,
+  sportTypography,
+} from '../../theme/tokens';
 import { tocarConfirmacao } from '../../utils/haptics';
 
 export default function GuessScreen() {
@@ -22,6 +30,7 @@ export default function GuessScreen() {
 
   const rodada = partida.rodadaAtual;
   const psiquico = partida.jogadores[partida.indicePsiquicoAtual];
+  const tema = obterTemaPorCategoria(rodada.carta.categoria);
 
   const handleConfirmar = () => {
     tocarConfirmacao();
@@ -31,6 +40,7 @@ export default function GuessScreen() {
 
   return (
     <Screen
+      tema={rodada.carta.categoria}
       scroll
       footer={
         <Button
@@ -41,34 +51,22 @@ export default function GuessScreen() {
         />
       }
     >
-      {/* Cabeçalho */}
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <Badge label={`Rodada ${rodada.numero}`} color={colors.secondary} />
-          <View style={styles.psychicPill}>
-            <View style={[styles.psychicDot, { backgroundColor: psiquico.cor }]} />
-            <Text style={styles.psychicName} numberOfLines={1}>
-              Dica de {psiquico.nome}
-            </Text>
-          </View>
-        </View>
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.replace('/' as Href)}
-          style={({ pressed }) => [styles.homeButton, pressed && styles.homeButtonPressed]}
-        >
-          <Text style={styles.homeButtonText}>Início</Text>
-        </Pressable>
-      </View>
+      <RoundHeader
+        numeroRodada={rodada.numero}
+        config={partida.config}
+        jogador={psiquico}
+        prefixoJogador="DICA DE"
+      />
 
       <View style={styles.content}>
         <SpectrumCard carta={rodada.carta} />
 
         <Card style={styles.dialCard}>
           <View style={styles.dialHeader}>
-            <Badge label="Palpite do grupo" color={colors.primary} />
-            <Text style={styles.dragHint}>Arraste o ponteiro</Text>
+            <Badge label="Palpite do grupo" color={tema.accent} />
+            <Text style={[styles.dragHint, { color: tema.textSecondary }]}>
+              ARRASTE A BOLA
+            </Text>
           </View>
           <Dial
             modo="palpite"
@@ -77,66 +75,25 @@ export default function GuessScreen() {
           />
         </Card>
 
-        <Text style={styles.instructionText}>
-          Debatam a dica e arrastem o ponteiro até o ponto escolhido.
-        </Text>
+        <View
+          style={[
+            styles.instructionBar,
+            {
+              backgroundColor: tema.surface,
+              borderColor: tema.borderMuted,
+            },
+          ]}
+        >
+          <Text style={[styles.instructionText, { color: tema.textPrimary }]}>
+            Debatam a dica e posicionem a bola no ponto escolhido.
+          </Text>
+        </View>
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    flex: 1,
-  },
-  psychicPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs + 2,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: spacing.xs,
-    borderRadius: radii.full,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    maxWidth: 200,
-  },
-  psychicDot: {
-    width: 8,
-    height: 8,
-    borderRadius: radii.full,
-  },
-  psychicName: {
-    fontSize: typography.caption.fontSize,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  homeButton: {
-    paddingHorizontal: spacing.sm + 4,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: radii.sm,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  homeButtonPressed: {
-    backgroundColor: colors.surfaceElevated,
-  },
-  homeButtonText: {
-    fontSize: typography.caption.fontSize,
-    fontWeight: '700',
-    color: colors.textSecondary,
-  },
   content: {
     gap: spacing.md,
   },
@@ -152,15 +109,20 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   dragHint: {
-    fontSize: typography.label.fontSize,
-    fontWeight: '700',
-    color: colors.textSecondary,
+    fontFamily: fonts.bold,
+    fontSize: 13,
+    lineHeight: 16,
+    letterSpacing: 0.8,
+  },
+  instructionBar: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
   },
   instructionText: {
-    fontSize: typography.body.fontSize,
-    lineHeight: 22,
-    color: colors.textSecondary,
+    ...sportTypography.body,
     textAlign: 'center',
-    paddingHorizontal: spacing.sm,
+    fontWeight: '600',
   },
 });
