@@ -50,6 +50,9 @@ export function SpectrumCard({ carta, compacto = false }: SpectrumCardProps) {
             ← ESQUERDA
           </Text>
           <Text
+            numberOfLines={3}
+            adjustsFontSizeToFit
+            minimumFontScale={0.82}
             style={[
               styles.poleTextLeft,
               compacto && styles.poleTextCompact,
@@ -76,6 +79,9 @@ export function SpectrumCard({ carta, compacto = false }: SpectrumCardProps) {
             DIREITA →
           </Text>
           <Text
+            numberOfLines={3}
+            adjustsFontSizeToFit
+            minimumFontScale={0.82}
             style={[
               styles.poleTextRight,
               compacto && styles.poleTextCompact,
@@ -121,7 +127,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     borderRadius: sportRadii.xs,
     borderWidth: borders.regular,
-    paddingHorizontal: spacing.sm + 4,
+    paddingHorizontal: spacing.sm + 2,
     paddingVertical: spacing.sm + 4,
   },
   poleBoxRight: {
@@ -131,11 +137,11 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     borderRadius: sportRadii.xs,
     borderWidth: borders.regular,
-    paddingHorizontal: spacing.sm + 4,
+    paddingHorizontal: spacing.sm + 2,
     paddingVertical: spacing.sm + 4,
   },
   poleBoxCompact: {
-    paddingHorizontal: spacing.sm + 2,
+    paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,
     gap: 2,
   },

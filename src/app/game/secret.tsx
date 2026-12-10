@@ -1,14 +1,47 @@
 import { Redirect, router, type Href } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Svg, { Polygon } from 'react-native-svg';
 import { Dial } from '../../components/game/Dial';
+import { DialBall } from '../../components/game/DialBall';
+import { RoundHeader } from '../../components/game/RoundHeader';
 import { SpectrumCard } from '../../components/game/SpectrumCard';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Screen } from '../../components/ui/Screen';
 import { useGameStore } from '../../store/useGameStore';
-import { colors, radii, spacing, typography } from '../../theme/tokens';
+import {
+  borders,
+  fonts,
+  obterTemaPorCategoria,
+  spacing,
+  sportRadii,
+  sportTypography,
+  type TemaEsportivo,
+} from '../../theme/tokens';
 import { tocarConfirmacao } from '../../utils/haptics';
+
+function EmblemaPasseBola({ tema }: { tema: TemaEsportivo }) {
+  return (
+    <View style={styles.emblemBox}>
+      <Svg width={78} height={78} viewBox="0 0 78 78">
+        <Polygon
+          points="16,6 66,6 76,16 76,66 66,76 16,76 6,66 6,16"
+          fill={tema.shadow}
+        />
+        <Polygon
+          points="12,2 62,2 72,12 72,62 62,72 12,72 2,62 2,12"
+          fill={tema.surfaceAlt}
+          stroke={tema.border}
+          strokeWidth={3}
+        />
+      </Svg>
+      <View style={styles.emblemBallOverlay}>
+        <DialBall temaId={tema.id} tamanho={34} />
+      </View>
+    </View>
+  );
+}
 
 export default function SecretScreen() {
   const partida = useGameStore((state) => state.partida);
@@ -22,10 +55,7 @@ export default function SecretScreen() {
   const rodada = partida.rodadaAtual;
   const psiquico = partida.jogadores[partida.indicePsiquicoAtual];
   const vendoAlvo = partida.fase === 'psiquico_vendo_alvo';
-
-  const handleIrParaInicio = () => {
-    router.replace('/' as Href);
-  };
+  const tema = obterTemaPorCategoria(rodada.carta.categoria);
 
   const handleRevelarAlvo = () => {
     tocarConfirmacao();
@@ -40,11 +70,12 @@ export default function SecretScreen() {
 
   return (
     <Screen
+      tema={rodada.carta.categoria}
       scroll={vendoAlvo}
       footer={
         vendoAlvo ? (
           <Button
-            label="Esconder alvo e passar pro grupo"
+            label="Esconder alvo e passar a bola"
             variant="primary"
             fullWidth
             onPress={handleEsconderEPassar}
@@ -59,66 +90,93 @@ export default function SecretScreen() {
         )
       }
     >
-      {/* Cabeçalho discreto */}
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <Badge label={`Rodada ${rodada.numero}`} color={colors.primary} />
-          <View style={styles.psychicPill}>
-            <View style={[styles.psychicDot, { backgroundColor: psiquico.cor }]} />
-            <Text style={styles.psychicHeaderName} numberOfLines={1}>
-              {psiquico.nome}
-            </Text>
-          </View>
-        </View>
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={handleIrParaInicio}
-          style={({ pressed }) => [styles.homeButton, pressed && styles.homeButtonPressed]}
-        >
-          <Text style={styles.homeButtonText}>Início</Text>
-        </Pressable>
-      </View>
+      <RoundHeader
+        numeroRodada={rodada.numero}
+        config={partida.config}
+        jogador={psiquico}
+      />
 
       {!vendoAlvo ? (
         /* Estado A: Proteção anti-espiada */
         <View style={styles.lockContainer}>
-          <Card elevated style={styles.lockCard}>
-            <View style={styles.lockAvatarWrap}>
-              <View style={[styles.lockRing, { borderColor: psiquico.cor }]}>
-                <View style={[styles.lockCore, { backgroundColor: psiquico.cor }]} />
+          <Card style={styles.lockCard}>
+            <EmblemaPasseBola tema={tema} />
+            <Badge label="Narrador da vez" color={tema.accent} />
+
+            <View style={styles.passTitleGroup}>
+              <Text style={[styles.passKicker, { color: tema.textSecondary }]}>
+                PASSE A BOLA PARA
+              </Text>
+              <View
+                style={[
+                  styles.narratorPlaque,
+                  {
+                    backgroundColor: tema.surfaceAlt,
+                    borderColor: tema.border,
+                  },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.narratorSquare,
+                    {
+                      backgroundColor: psiquico.cor,
+                      borderColor: tema.border,
+                    },
+                  ]}
+                />
+                <Text
+                  style={[styles.narratorName, { color: tema.textPrimary }]}
+                  numberOfLines={1}
+                >
+                  {psiquico.nome}
+                </Text>
               </View>
-              <Badge label="Psíquico da vez" color={psiquico.cor} />
             </View>
 
-            <Text style={styles.passTitle}>
-              Passe o celular para{'\n'}
-              <Text style={{ color: psiquico.cor }}>{psiquico.nome}</Text>
-            </Text>
-
-            <View style={styles.warningBox}>
-              <Text style={styles.warningText}>
+            <View
+              style={[
+                styles.warningBox,
+                {
+                  backgroundColor: tema.surfaceAlt,
+                  borderColor: tema.accent,
+                },
+              ]}
+            >
+              <Text style={[styles.warningText, { color: tema.textPrimary }]}>
                 Garanta que ninguém mais esteja olhando a tela antes de revelar o alvo secreto.
               </Text>
             </View>
           </Card>
         </View>
       ) : (
-        /* Estado B: Psíquico vendo o alvo */
+        /* Estado B: Narrador vendo o alvo secreto */
         <View style={styles.revealContent}>
           <SpectrumCard carta={rodada.carta} />
 
           <Card style={styles.dialCard}>
             <View style={styles.dialHeader}>
-              <Badge label="Alvo secreto" color={colors.warning} />
-              <Text style={styles.legendText}>4 pts · 3 pts · 2 pts</Text>
+              <Badge label="Alvo secreto" color={tema.accent} />
+              <Text style={[styles.legendText, { color: tema.textSecondary }]}>
+                4 PTS • 3 PTS • 2 PTS
+              </Text>
             </View>
             <Dial modo="alvo" alvo={rodada.alvo} />
           </Card>
 
-          <Text style={styles.instructionText}>
-            Fale em voz alta uma dica esportiva que represente exatamente esse ponto.
-          </Text>
+          <View
+            style={[
+              styles.instructionBar,
+              {
+                backgroundColor: tema.surface,
+                borderColor: tema.borderMuted,
+              },
+            ]}
+          >
+            <Text style={[styles.instructionText, { color: tema.textPrimary }]}>
+              Fale em voz alta uma dica esportiva que represente exatamente esse ponto.
+            </Text>
+          </View>
         </View>
       )}
     </Screen>
@@ -126,105 +184,71 @@ export default function SecretScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    flex: 1,
-  },
-  psychicPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs + 2,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: spacing.xs,
-    borderRadius: radii.full,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    maxWidth: 180,
-  },
-  psychicDot: {
-    width: 8,
-    height: 8,
-    borderRadius: radii.full,
-  },
-  psychicHeaderName: {
-    fontSize: typography.caption.fontSize,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  homeButton: {
-    paddingHorizontal: spacing.sm + 4,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: radii.sm,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  homeButtonPressed: {
-    backgroundColor: colors.surfaceElevated,
-  },
-  homeButtonText: {
-    fontSize: typography.caption.fontSize,
-    fontWeight: '700',
-    color: colors.textSecondary,
-  },
   lockContainer: {
     flex: 1,
     justifyContent: 'center',
   },
   lockCard: {
     alignItems: 'center',
-    gap: spacing.lg,
+    gap: spacing.md + 4,
     paddingVertical: spacing.xl,
     paddingHorizontal: spacing.lg,
   },
-  lockAvatarWrap: {
-    alignItems: 'center',
-    gap: spacing.sm + 4,
-  },
-  lockRing: {
-    width: 72,
-    height: 72,
-    borderRadius: radii.full,
-    borderWidth: 3,
+  emblemBox: {
+    width: 78,
+    height: 78,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface,
   },
-  lockCore: {
-    width: 30,
-    height: 30,
-    borderRadius: radii.full,
+  emblemBallOverlay: {
+    position: 'absolute',
+    left: 20,
+    top: 20,
   },
-  passTitle: {
-    fontSize: typography.title.fontSize + 2,
-    lineHeight: 34,
-    fontWeight: '800',
-    color: colors.textPrimary,
+  passTitleGroup: {
+    width: '100%',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  passKicker: {
+    fontFamily: fonts.extraBold,
+    fontSize: 22,
+    lineHeight: 24,
+    letterSpacing: 1.2,
     textAlign: 'center',
+  },
+  narratorPlaque: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm + 2,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm + 2,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.thick,
+    maxWidth: '100%',
+  },
+  narratorSquare: {
+    width: 18,
+    height: 18,
+    borderRadius: sportRadii.none,
+    borderWidth: borders.regular,
+  },
+  narratorName: {
+    ...sportTypography.display,
+    fontSize: 32,
+    lineHeight: 36,
+    flexShrink: 1,
   },
   warningBox: {
     width: '100%',
     padding: spacing.md,
-    borderRadius: radii.md,
-    backgroundColor: `${colors.warning}16`,
-    borderWidth: 1,
-    borderColor: `${colors.warning}55`,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
   },
   warningText: {
-    fontSize: typography.caption.fontSize + 1,
-    lineHeight: 20,
+    ...sportTypography.caption,
     fontWeight: '600',
-    color: colors.warning,
     textAlign: 'center',
   },
   revealContent: {
@@ -242,15 +266,20 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   legendText: {
-    fontSize: typography.label.fontSize,
-    fontWeight: '700',
-    color: colors.textSecondary,
+    fontFamily: fonts.bold,
+    fontSize: 13,
+    lineHeight: 16,
+    letterSpacing: 0.8,
+  },
+  instructionBar: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
   },
   instructionText: {
-    fontSize: typography.body.fontSize,
-    lineHeight: 22,
-    color: colors.textSecondary,
+    ...sportTypography.body,
     textAlign: 'center',
-    paddingHorizontal: spacing.sm,
+    fontWeight: '600',
   },
 });

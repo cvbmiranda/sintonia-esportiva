@@ -638,18 +638,20 @@ const styles = StyleSheet.create({
   },
   categoryBlock: {
     flexDirection: 'row',
-    alignItems: 'stretch',
+    alignItems: 'center',
+    height: 64,
     borderRadius: sportRadii.xs,
     overflow: 'hidden',
   },
   categorySwatch: {
     width: 18,
+    height: 64,
     borderRightWidth: borders.regular,
     justifyContent: 'flex-end',
   },
   categorySwatchAccent: {
-    height: '40%',
-    width: '100%',
+    height: 24,
+    width: 18,
   },
   categoryContent: {
     flex: 1,
@@ -657,7 +659,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 2,
   },
   categoryTextCol: {
     gap: 2,

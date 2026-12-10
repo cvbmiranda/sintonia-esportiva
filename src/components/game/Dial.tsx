@@ -354,7 +354,7 @@ export function Dial({
     };
   }, [mostrarAlvo, alvo, cx, cy, raioExterno, raioInterno, tema.id]);
 
-  const corArcoExterno = tema.id === 'geral' ? tema.border : tema.courtLine;
+  const corArcoExterno = tema.border;
 
   const conteudoDial = (
     <View style={[styles.container, { width: largura, height: altura }]}>
@@ -391,8 +391,8 @@ export function Dial({
             <Path
               d={arcoSecundarioPath}
               fill="none"
-              stroke={tema.courtLine}
-              strokeWidth={2}
+              stroke={tema.borderMuted}
+              strokeWidth={1.8}
             />
             <Polygon
               points={pontosGarrafao}
