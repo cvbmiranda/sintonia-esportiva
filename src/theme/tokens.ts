@@ -158,6 +158,13 @@ export const sportRadii = {
  * e fonte do sistema em corpo e legendas.
  */
 export const sportTypography = {
+  hero: {
+    fontFamily: fonts.extraBold,
+    fontSize: 54,
+    lineHeight: 50,
+    letterSpacing: 1.5,
+    textTransform: 'uppercase' as const,
+  },
   scoreboard: {
     fontFamily: fonts.extraBold,
     fontSize: 36,

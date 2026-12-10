@@ -2,11 +2,14 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  cancelAnimation,
   Easing,
   interpolate,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
+  withRepeat,
+  withSequence,
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Circle, Line, Path, Polygon, Text as SvgText } from 'react-native-svg';
@@ -28,7 +31,7 @@ import {
   pontoNoArco,
 } from './dialMath';
 
-export type ModoDial = 'alvo' | 'palpite' | 'revelacao';
+export type ModoDial = 'alvo' | 'palpite' | 'revelacao' | 'demo';
 
 export interface DialProps {
   modo: ModoDial;
@@ -39,6 +42,7 @@ export interface DialProps {
   animarRevelacao?: boolean;
   onRevelacaoConcluida?: () => void;
   temaOverride?: TemaId;
+  animacaoPausada?: boolean;
 }
 
 const MARCAS_GERAL = [0, 12.5, 25, 37.5, 50, 62.5, 75, 87.5, 100] as const;
@@ -71,6 +75,7 @@ export function Dial({
   animarRevelacao = false,
   onRevelacaoConcluida,
   temaOverride,
+  animacaoPausada = false,
 }: DialProps) {
   const temaContexto = useTema();
   const tema = temaOverride ? obterTemaPorCategoria(temaOverride) : temaContexto;
@@ -110,10 +115,59 @@ export function Dial({
   }, []);
 
   useEffect(() => {
+    if (modo === 'demo') {
+      return;
+    }
     valorShared.value = valorPalpite;
     ultimoInteiroNotificado.value = Math.round(valorPalpite);
     ultimoPassoHaptico.value = Math.floor(valorPalpite / 5);
-  }, [valorPalpite, valorShared, ultimoInteiroNotificado, ultimoPassoHaptico]);
+  }, [modo, valorPalpite, valorShared, ultimoInteiroNotificado, ultimoPassoHaptico]);
+
+  useEffect(() => {
+    if (modo !== 'demo') {
+      return;
+    }
+
+    if (animacaoPausada) {
+      cancelAnimation(valorShared);
+      return;
+    }
+
+    const atual = valorShared.value;
+    const destinoInicial = atual <= 50 ? 82 : 18;
+    const outroExtremo = destinoInicial === 82 ? 18 : 82;
+    const distanciaTotal = 82 - 18;
+    const distanciaInicial = Math.abs(destinoInicial - atual);
+    const duracaoInicial = Math.max(
+      300,
+      Math.round((distanciaInicial / distanciaTotal) * 3800)
+    );
+
+    valorShared.value = withSequence(
+      withTiming(destinoInicial, {
+        duration: duracaoInicial,
+        easing: Easing.inOut(Easing.sin),
+      }),
+      withRepeat(
+        withSequence(
+          withTiming(outroExtremo, {
+            duration: 3800,
+            easing: Easing.inOut(Easing.sin),
+          }),
+          withTiming(destinoInicial, {
+            duration: 3800,
+            easing: Easing.inOut(Easing.sin),
+          })
+        ),
+        -1,
+        false
+      )
+    );
+
+    return () => {
+      cancelAnimation(valorShared);
+    };
+  }, [modo, animacaoPausada, valorShared]);
 
   useEffect(() => {
     if (!deveAnimarCortina) {
@@ -148,8 +202,12 @@ export function Dial({
   );
 
   const interativo = modo === 'palpite';
-  const mostrarAlvo = (modo === 'alvo' || modo === 'revelacao') && typeof alvo === 'number';
-  const mostrarPonteiro = modo === 'palpite' || modo === 'revelacao';
+  const alvoEfetivo = modo === 'demo' ? (alvo ?? 50) : alvo;
+  const mostrarAlvo =
+    (modo === 'alvo' || modo === 'revelacao' || modo === 'demo') &&
+    typeof alvoEfetivo === 'number';
+  const mostrarPonteiro =
+    modo === 'palpite' || modo === 'revelacao' || modo === 'demo';
 
   const gestoPan = useMemo(() => {
     return Gesture.Pan()
@@ -277,17 +335,17 @@ export function Dial({
   );
 
   const dadosFaixas = useMemo(() => {
-    if (!mostrarAlvo || typeof alvo !== 'number') {
+    if (!mostrarAlvo || typeof alvoEfetivo !== 'number') {
       return null;
     }
 
-    const faixas = calcularFaixasAlvo(alvo);
+    const faixas = calcularFaixasAlvo(alvoEfetivo);
     const raioRotulo = (raioExterno + raioInterno) * 0.54;
     const coresTexto = COR_TEXTO_FAIXA[tema.id];
 
     const rotulos: { x: number; y: number; texto: string; corTexto: string }[] = [];
 
-    const ponto4 = pontoNoArco(cx, cy, raioRotulo, alvo);
+    const ponto4 = pontoNoArco(cx, cy, raioRotulo, alvoEfetivo);
     rotulos.push({
       x: ponto4.x,
       y: ponto4.y,
@@ -296,18 +354,18 @@ export function Dial({
     });
 
     const offset3 = (LIMITES_FAIXA.em_cheio + LIMITES_FAIXA.perto) / 2;
-    if (alvo - offset3 >= 2) {
-      const p3Esq = pontoNoArco(cx, cy, raioRotulo, alvo - offset3);
+    if (alvoEfetivo - offset3 >= 2) {
+      const p3Esq = pontoNoArco(cx, cy, raioRotulo, alvoEfetivo - offset3);
       rotulos.push({ x: p3Esq.x, y: p3Esq.y, texto: '3', corTexto: coresTexto.perto });
     }
-    if (alvo + offset3 <= 98) {
-      const p3Dir = pontoNoArco(cx, cy, raioRotulo, alvo + offset3);
+    if (alvoEfetivo + offset3 <= 98) {
+      const p3Dir = pontoNoArco(cx, cy, raioRotulo, alvoEfetivo + offset3);
       rotulos.push({ x: p3Dir.x, y: p3Dir.y, texto: '3', corTexto: coresTexto.perto });
     }
 
     const offset2 = (LIMITES_FAIXA.perto + LIMITES_FAIXA.mais_ou_menos) / 2;
-    if (alvo - offset2 >= 2) {
-      const p2Esq = pontoNoArco(cx, cy, raioRotulo, alvo - offset2);
+    if (alvoEfetivo - offset2 >= 2) {
+      const p2Esq = pontoNoArco(cx, cy, raioRotulo, alvoEfetivo - offset2);
       rotulos.push({
         x: p2Esq.x,
         y: p2Esq.y,
@@ -315,8 +373,8 @@ export function Dial({
         corTexto: coresTexto.mais_ou_menos,
       });
     }
-    if (alvo + offset2 <= 98) {
-      const p2Dir = pontoNoArco(cx, cy, raioRotulo, alvo + offset2);
+    if (alvoEfetivo + offset2 <= 98) {
+      const p2Dir = pontoNoArco(cx, cy, raioRotulo, alvoEfetivo + offset2);
       rotulos.push({
         x: p2Dir.x,
         y: p2Dir.y,
@@ -352,7 +410,7 @@ export function Dial({
       ),
       rotulos,
     };
-  }, [mostrarAlvo, alvo, cx, cy, raioExterno, raioInterno, tema.id]);
+  }, [mostrarAlvo, alvoEfetivo, cx, cy, raioExterno, raioInterno, tema.id]);
 
   const corArcoExterno = tema.border;
 
