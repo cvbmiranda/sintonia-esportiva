@@ -21,6 +21,7 @@ describe('tokens.ts — temas esportivos', () => {
         tema.borderMuted,
         tema.textPrimary,
         tema.textSecondary,
+        tema.textDisabled,
         tema.accent,
         tema.textOnAccent,
         tema.shadow,

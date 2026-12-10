@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemeProvider, useTema } from '../../theme/ThemeContext';
 import { borders, spacing, type TemaId } from '../../theme/tokens';
 import { CourtBackground } from './CourtBackground';
+import { SplitCourtBackground } from './SplitCourtBackground';
 
 export interface ScreenProps {
   children: ReactNode;
@@ -21,6 +22,7 @@ export interface ScreenProps {
   contentContainerStyle?: StyleProp<ViewStyle>;
   footer?: ReactNode;
   tema?: TemaId;
+  fundo?: 'tema' | 'duplo';
 }
 
 function ScreenContent({
@@ -29,12 +31,17 @@ function ScreenContent({
   style,
   contentContainerStyle,
   footer,
+  fundo = 'tema',
 }: Omit<ScreenProps, 'tema'>) {
   const tema = useTema();
 
   return (
     <View style={[styles.root, { backgroundColor: tema.bg }]}>
-      <CourtBackground tema={tema} />
+      {fundo === 'duplo' ? (
+        <SplitCourtBackground />
+      ) : (
+        <CourtBackground tema={tema} />
+      )}
       <SafeAreaView style={[styles.safeArea, style]} edges={['top', 'right', 'bottom', 'left']}>
         <StatusBar style={tema.statusBarStyle} />
         <KeyboardAvoidingView
@@ -111,7 +118,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
-    paddingBottom: spacing.xl,
+    paddingBottom: spacing.xxl,
   },
   footer: {
     paddingHorizontal: spacing.md,

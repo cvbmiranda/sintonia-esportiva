@@ -19,6 +19,7 @@ export interface TemaEsportivo {
   borderMuted: string;
   textPrimary: string;
   textSecondary: string;
+  textDisabled: string;
   accent: string;
   textOnAccent: string;
   shadow: string;
@@ -44,6 +45,7 @@ export const TEMAS: Record<TemaId, TemaEsportivo> = {
     borderMuted: '#2F7A47',
     textPrimary: '#F8FAF7',
     textSecondary: '#BBD2C1',
+    textDisabled: '#6E9C7B',
     accent: '#EAB308',
     textOnAccent: '#111812',
     shadow: '#071D0E',
@@ -51,8 +53,8 @@ export const TEMAS: Record<TemaId, TemaEsportivo> = {
     pointer: '#F8FAF7',
     faixas: {
       em_cheio: '#FACC15',
-      perto: '#CA8A04',
-      mais_ou_menos: '#854D0E',
+      perto: '#FDE68A',
+      mais_ou_menos: '#EEF2EC',
       longe: '#0B2B15',
     },
   },
@@ -69,6 +71,7 @@ export const TEMAS: Record<TemaId, TemaEsportivo> = {
     borderMuted: '#8C6843',
     textPrimary: '#1E1610',
     textSecondary: '#5C4938',
+    textDisabled: '#8C7662',
     accent: '#D9480F',
     textOnAccent: '#FFFDF9',
     shadow: '#1E1610',
@@ -93,7 +96,8 @@ export const TEMAS: Record<TemaId, TemaEsportivo> = {
     border: '#E8E6DF',
     borderMuted: '#3D3D3D',
     textPrimary: '#F7F6F0',
-    textSecondary: '#A8A59B',
+    textSecondary: '#D0CCC0',
+    textDisabled: '#78756C',
     accent: '#F59E0B',
     textOnAccent: '#111111',
     shadow: '#000000',
@@ -126,6 +130,7 @@ export const fonts = {
   semiBold: 'BarlowCondensed-SemiBold',
   bold: 'BarlowCondensed-Bold',
   extraBold: 'BarlowCondensed-ExtraBold',
+  digital: 'DSEG7Classic-Bold',
 } as const;
 
 /**
@@ -158,11 +163,22 @@ export const sportRadii = {
  * e fonte do sistema em corpo e legendas.
  */
 export const sportTypography = {
+  hero: {
+    fontFamily: fonts.extraBold,
+    fontSize: 54,
+    lineHeight: 50,
+    letterSpacing: 1.5,
+    textTransform: 'uppercase' as const,
+  },
   scoreboard: {
     fontFamily: fonts.extraBold,
     fontSize: 36,
     lineHeight: 40,
     letterSpacing: 0.5,
+    fontVariant: ['tabular-nums'] as ['tabular-nums'],
+  },
+  digitalDigit: {
+    fontFamily: fonts.digital,
     fontVariant: ['tabular-nums'] as ['tabular-nums'],
   },
   display: {

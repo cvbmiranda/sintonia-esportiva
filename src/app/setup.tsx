@@ -252,7 +252,7 @@ export default function SetupScreen() {
                     style={[
                       styles.removeButtonText,
                       {
-                        color: podeRemover ? tema.textPrimary : tema.borderMuted,
+                        color: podeRemover ? tema.textPrimary : tema.textDisabled,
                       },
                     ]}
                   >
@@ -297,26 +297,28 @@ export default function SetupScreen() {
                 style={[
                   styles.categoryBlock,
                   {
-                    backgroundColor: selecionada ? tema.surfaceAlt : tema.surface,
+                    backgroundColor: selecionada ? tema.surface : tema.bg,
                     borderColor: selecionada ? tema.border : tema.borderMuted,
                     borderWidth: selecionada ? borders.thick : borders.regular,
                   },
                 ]}
               >
-                {/* Amostra lateral sólida com cores reais do tema da categoria */}
+                {/* Amostra lateral sólida: cores reais quando ativa, neutra quando desligada */}
                 <View
                   style={[
                     styles.categorySwatch,
                     {
-                      backgroundColor: temaCat.bg,
-                      borderRightColor: tema.border,
+                      backgroundColor: selecionada ? temaCat.bg : tema.borderMuted,
+                      borderRightColor: selecionada ? tema.border : tema.borderMuted,
                     },
                   ]}
                 >
                   <View
                     style={[
                       styles.categorySwatchAccent,
-                      { backgroundColor: temaCat.accent },
+                      {
+                        backgroundColor: selecionada ? temaCat.accent : tema.borderMuted,
+                      },
                     ]}
                   />
                 </View>
@@ -326,33 +328,39 @@ export default function SetupScreen() {
                     <Text
                       style={[
                         styles.categoryLabel,
-                        { color: selecionada ? tema.textPrimary : tema.textSecondary },
+                        { color: selecionada ? tema.textPrimary : tema.textDisabled },
                       ]}
                     >
                       {cat.label}
                     </Text>
                     <Text
-                      style={[styles.categoryCount, { color: tema.textSecondary }]}
+                      style={[
+                        styles.categoryCount,
+                        { color: selecionada ? tema.textSecondary : tema.textDisabled },
+                      ]}
                     >
                       {qtd} CARTAS
                     </Text>
                   </View>
 
-                  {/* Indicador sólido quadrado de seleção */}
+                  {/* Selo explícito ATIVA / OFF */}
                   <View
                     style={[
-                      styles.checkSquare,
+                      styles.statusPill,
                       {
-                        backgroundColor: selecionada ? tema.accent : tema.surface,
+                        backgroundColor: selecionada ? tema.accent : tema.surfaceAlt,
                         borderColor: selecionada ? tema.border : tema.borderMuted,
                       },
                     ]}
                   >
-                    {selecionada ? (
-                      <Text style={[styles.checkMark, { color: tema.textOnAccent }]}>
-                        OK
-                      </Text>
-                    ) : null}
+                    <Text
+                      style={[
+                        styles.statusPillText,
+                        { color: selecionada ? tema.textOnAccent : tema.textDisabled },
+                      ]}
+                    >
+                      {selecionada ? 'ATIVA' : 'OFF'}
+                    </Text>
                   </View>
                 </View>
               </Pressable>
@@ -671,24 +679,25 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   categoryCount: {
-    fontFamily: fonts.semiBold,
-    fontSize: 12,
-    lineHeight: 14,
+    fontFamily: fonts.bold,
+    fontSize: 13,
+    lineHeight: 16,
     letterSpacing: 0.8,
   },
-  checkSquare: {
-    width: 30,
-    height: 26,
+  statusPill: {
+    minWidth: 58,
+    height: 28,
+    paddingHorizontal: spacing.sm,
     borderRadius: sportRadii.xs,
     borderWidth: borders.regular,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkMark: {
+  statusPillText: {
     fontFamily: fonts.extraBold,
-    fontSize: 12,
-    lineHeight: 14,
-    letterSpacing: 0.5,
+    fontSize: 13,
+    lineHeight: 16,
+    letterSpacing: 0.8,
   },
   warningText: {
     ...sportTypography.caption,
@@ -755,14 +764,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   stepperValue: {
-    ...sportTypography.scoreboard,
-    fontSize: 44,
-    lineHeight: 48,
+    ...sportTypography.digitalDigit,
+    fontSize: 34,
+    lineHeight: 42,
   },
   stepperUnit: {
-    fontFamily: fonts.semiBold,
-    fontSize: 12,
-    lineHeight: 16,
+    fontFamily: fonts.bold,
+    fontSize: 13,
+    lineHeight: 17,
     letterSpacing: 0.8,
   },
   quickValuesRow: {

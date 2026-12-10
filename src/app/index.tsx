@@ -1,23 +1,26 @@
-import { router, type Href } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect, type Href } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   Modal,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Circle, Line, Path, Polygon } from 'react-native-svg';
+import { Dial } from '../components/game/Dial';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { CourtBackground } from '../components/ui/CourtBackground';
 import { Screen } from '../components/ui/Screen';
+import cardsJson from '../data/cards.json';
 import { useGameStore } from '../store/useGameStore';
 import {
   borders,
   fonts,
+  hardShadow,
   spacing,
   sportRadii,
   sportTypography,
@@ -25,86 +28,44 @@ import {
 } from '../theme/tokens';
 import { obterRotaPorFase } from '../utils/navigation';
 
+const TOTAL_CARTAS = cardsJson.length;
+
 const PASSOS_COMO_JOGAR = [
   'Monte os times ou jogadores (de 2 a 8), escolha as categorias esportivas e o critério de fim de jogo.',
   'Em cada rodada, o Narrador da vez recebe o celular em segredo e vê onde está o alvo no mostrador.',
   'O Narrador fala uma única dica esportiva que represente exatamente aquela posição entre os dois extremos.',
   'Depois é hora de passar a bola: o grupo debate a dica e posiciona o ponteiro no ponto escolhido.',
-  'Quanto mais perto do centro, mais pontos (4 na gaveta, 3 perto, 2 na trave). Ganha quem liderar o placar!',
+  'Quanto mais perto o grupo chegar do alvo, mais pontos o time do Narrador da vez marca na rodada (4 na gaveta, 3 perto, 2 na trave). Ganha quem liderar o placar!',
 ] as const;
-
-function EmblemaSintonia() {
-  const tema = TEMAS.geral;
-
-  return (
-    <View style={styles.emblemWrap}>
-      <Svg width={136} height={96} viewBox="0 0 136 96">
-        {/* Sombra dura da placa chanfrada */}
-        <Polygon
-          points="20,10 124,10 134,20 134,82 124,92 20,92 10,82 10,20"
-          fill={tema.shadow}
-        />
-        {/* Placa octogonal/chanfrada sólida */}
-        <Polygon
-          points="16,6 120,6 130,16 130,78 120,88 16,88 6,78 6,16"
-          fill={tema.surface}
-          stroke={tema.border}
-          strokeWidth={3}
-        />
-        {/* Arco base do mostrador */}
-        <Path
-          d="M 26 68 A 42 42 0 0 1 110 68"
-          stroke={tema.borderMuted}
-          strokeWidth={8}
-          fill="none"
-        />
-        {/* Faixa de destaque âmbar */}
-        <Path
-          d="M 68 26 A 42 42 0 0 1 102 44"
-          stroke={tema.accent}
-          strokeWidth={8}
-          fill="none"
-        />
-        {/* Linha de base do mostrador */}
-        <Line
-          x1={22}
-          y1={68}
-          x2={114}
-          y2={68}
-          stroke={tema.border}
-          strokeWidth={2.5}
-        />
-        {/* Ponteiro apontando para a zona âmbar */}
-        <Line
-          x1={68}
-          y1={68}
-          x2={86}
-          y2={32}
-          stroke={tema.accent}
-          strokeWidth={4}
-        />
-        {/* Pivô sólido */}
-        <Circle
-          cx={68}
-          cy={68}
-          r={7}
-          fill={tema.textPrimary}
-          stroke={tema.shadow}
-          strokeWidth={2}
-        />
-        <Circle cx={68} cy={68} r={2.5} fill={tema.accent} />
-      </Svg>
-    </View>
-  );
-}
 
 export default function HomeScreen() {
   const tema = TEMAS.geral;
   const partida = useGameStore((state) => state.partida);
   const hidratado = useGameStore((state) => state._hidratado);
   const [modalRegrasVisivel, setModalRegrasVisivel] = useState(false);
+  const [telaFocada, setTelaFocada] = useState(true);
+  const [appAtivo, setAppAtivo] = useState(AppState.currentState === 'active');
+
+  useFocusEffect(
+    useCallback(() => {
+      setTelaFocada(true);
+      return () => {
+        setTelaFocada(false);
+      };
+    }, [])
+  );
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      setAppAtivo(nextState === 'active');
+    });
+    return () => {
+      subscription.remove();
+    };
+  }, []);
 
   const temPartidaAtiva = Boolean(partida && partida.fase !== 'fim_de_jogo');
+  const animacaoPausada = !telaFocada || !appAtivo || modalRegrasVisivel;
 
   const handleContinuar = () => {
     if (!partida) return;
@@ -116,24 +77,58 @@ export default function HomeScreen() {
   };
 
   return (
-    <Screen tema="geral" contentContainerStyle={styles.container}>
-      <View style={styles.hero}>
-        <EmblemaSintonia />
-        <Badge label="Jogo de mesa offline" color={tema.accent} style={styles.heroBadge} />
-        <Text style={[styles.title, { color: tema.textPrimary }]}>SINTONIA ESPORTIVA</Text>
-        <Text style={[styles.subtitle, { color: tema.textSecondary }]}>
-          O termômetro esportivo da resenha
-        </Text>
+    <Screen
+      tema="geral"
+      fundo="duplo"
+      scroll={temPartidaAtiva}
+      contentContainerStyle={styles.container}
+    >
+      {/* Placa de título hero com alto contraste sobre o fundo dividido */}
+      <View style={styles.heroWrap}>
+        <View
+          pointerEvents="none"
+          style={[styles.heroShadow, { backgroundColor: tema.shadow }]}
+        />
+        <View
+          style={[
+            styles.heroPlaque,
+            {
+              backgroundColor: tema.bg,
+              borderColor: tema.border,
+            },
+          ]}
+        >
+          <Text style={[styles.heroLine, { color: tema.textPrimary }]}>
+            SINTONIA
+          </Text>
+          <Text style={[styles.heroLine, { color: tema.accent }]}>
+            ESPORTIVA
+          </Text>
+          <Text style={[styles.subtitle, { color: tema.textPrimary }]}>
+            O termômetro esportivo da resenha
+          </Text>
+        </View>
       </View>
 
+      {/* Dial vivo em modo demo centralizado */}
+      <Card style={styles.dialCard}>
+        <Dial
+          modo="demo"
+          alvo={50}
+          largura={temPartidaAtiva ? 230 : 284}
+          animacaoPausada={animacaoPausada}
+        />
+      </Card>
+
+      {/* Ações e partida em andamento */}
       <View style={styles.actionsSection}>
         {!hidratado ? (
-          <View style={styles.loadingBox}>
+          <Card style={styles.loadingCard}>
             <ActivityIndicator size="small" color={tema.accent} />
             <Text style={[styles.loadingText, { color: tema.textSecondary }]}>
               Carregando partida...
             </Text>
-          </View>
+          </Card>
         ) : temPartidaAtiva && partida ? (
           <>
             <Card style={styles.activeCard}>
@@ -201,10 +196,25 @@ export default function HomeScreen() {
 
         <Button
           label="Como jogar"
-          variant="ghost"
+          variant="secondary"
           fullWidth
           onPress={() => setModalRegrasVisivel(true)}
         />
+
+        {/* Rodapé discreto com contagem real de cartas */}
+        <View
+          style={[
+            styles.offlinePlaque,
+            {
+              backgroundColor: tema.bg,
+              borderColor: tema.borderMuted,
+            },
+          ]}
+        >
+          <Text style={[styles.offlineText, { color: tema.textSecondary }]}>
+            {TOTAL_CARTAS} CARTAS • 100% OFFLINE
+          </Text>
+        </View>
       </View>
 
       <Modal
@@ -265,46 +275,59 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     justifyContent: 'space-between',
-    paddingVertical: spacing.xl,
+    gap: spacing.md,
+    paddingVertical: spacing.md,
   },
-  hero: {
+  heroWrap: {
+    position: 'relative',
+    paddingRight: hardShadow.md.x,
+    paddingBottom: hardShadow.md.y,
+  },
+  heroShadow: {
+    position: 'absolute',
+    top: hardShadow.md.y,
+    left: hardShadow.md.x,
+    right: 0,
+    bottom: 0,
+    borderRadius: sportRadii.sm,
+  },
+  heroPlaque: {
     alignItems: 'center',
-    marginTop: spacing.lg,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    borderRadius: sportRadii.sm,
+    borderWidth: borders.thick,
   },
-  emblemWrap: {
-    marginBottom: spacing.md,
-  },
-  heroBadge: {
-    alignSelf: 'center',
-    marginBottom: spacing.sm + 4,
-  },
-  title: {
-    ...sportTypography.display,
-    fontSize: 38,
-    lineHeight: 40,
+  heroLine: {
+    ...sportTypography.hero,
     textAlign: 'center',
   },
   subtitle: {
     ...sportTypography.body,
     marginTop: spacing.xs + 2,
     textAlign: 'center',
+    fontWeight: '600',
+  },
+  dialCard: {
+    alignItems: 'center',
+    paddingVertical: spacing.sm + 2,
+    paddingHorizontal: spacing.sm,
   },
   actionsSection: {
-    gap: spacing.sm + 4,
-    marginBottom: spacing.sm,
+    gap: spacing.sm + 2,
   },
-  loadingBox: {
+  loadingCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    paddingVertical: spacing.lg,
+    paddingVertical: spacing.md,
   },
   loadingText: {
     ...sportTypography.caption,
   },
   activeCard: {
-    gap: spacing.md,
+    gap: spacing.sm + 4,
   },
   activeCardHeader: {
     flexDirection: 'row',
@@ -343,6 +366,20 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     fontWeight: '700',
+  },
+  offlinePlaque: {
+    alignSelf: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
+    marginTop: spacing.xs,
+  },
+  offlineText: {
+    fontFamily: fonts.bold,
+    fontSize: 12,
+    lineHeight: 15,
+    letterSpacing: 1,
   },
   modalRoot: {
     flex: 1,

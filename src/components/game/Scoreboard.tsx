@@ -57,7 +57,7 @@ export function Scoreboard({
         <Text style={[styles.meta, { color: tema.textSecondary }]}>{subtituloMeta}</Text>
       </View>
 
-      <View style={[styles.list, compacto && styles.listCompact]}>
+      <View style={compacto ? styles.compactGrid : styles.list}>
         {ordenados.map(({ jogador }, idx) => {
           const posicao =
             idx > 0 && ordenados[idx - 1].jogador.pontuacao === jogador.pontuacao
@@ -65,7 +65,92 @@ export function Scoreboard({
               : idx + 1;
 
           const ehDestaque = jogador.id === destaqueJogadorId;
+          const ganhouPontos = ehDestaque && typeof pontosDestaque === 'number' && pontosDestaque > 0;
           const ehVencedor = vencedoresSet.has(jogador.id);
+
+          if (compacto) {
+            return (
+              <View
+                key={jogador.id}
+                style={[
+                  styles.compactChip,
+                  {
+                    backgroundColor: tema.surfaceAlt,
+                    borderColor: ganhouPontos
+                      ? tema.accent
+                      : ehDestaque
+                        ? tema.border
+                        : tema.borderMuted,
+                  },
+                ]}
+              >
+                <View style={styles.compactLeft}>
+                  <Text
+                    style={[
+                      styles.compactRank,
+                      { color: ganhouPontos ? tema.accent : tema.textSecondary },
+                    ]}
+                  >
+                    {posicao}º
+                  </Text>
+                  <View
+                    style={[
+                      styles.compactSquare,
+                      {
+                        backgroundColor: jogador.cor,
+                        borderColor: tema.border,
+                      },
+                    ]}
+                  />
+                  <Text
+                    style={[styles.compactName, { color: tema.textPrimary }]}
+                    numberOfLines={1}
+                  >
+                    {jogador.nome}
+                  </Text>
+                </View>
+
+                <View style={styles.compactRight}>
+                  {ganhouPontos ? (
+                    <View
+                      style={[
+                        styles.compactDeltaPill,
+                        { backgroundColor: tema.accent, borderColor: tema.border },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.compactDeltaText,
+                          { color: tema.textOnAccent },
+                        ]}
+                      >
+                        +{pontosDestaque}
+                      </Text>
+                    </View>
+                  ) : null}
+                  <Text
+                    style={[
+                      styles.compactScore,
+                      { color: tema.textPrimary },
+                    ]}
+                  >
+                    {jogador.pontuacao}
+                    {config.modoFim === 'pontuacao' ? (
+                      <Text
+                        style={[
+                          styles.compactScoreTarget,
+                          { color: tema.textSecondary },
+                        ]}
+                      >
+                        /{config.pontuacaoAlvo}
+                      </Text>
+                    ) : null}
+                  </Text>
+                </View>
+              </View>
+            );
+          }
+
           const progresso =
             config.modoFim === 'pontuacao' && config.pontuacaoAlvo > 0
               ? Math.min(100, Math.round((jogador.pontuacao / config.pontuacaoAlvo) * 100))
@@ -76,7 +161,6 @@ export function Scoreboard({
               key={jogador.id}
               style={[
                 styles.rowContainer,
-                compacto && styles.rowContainerCompact,
                 {
                   backgroundColor: tema.surfaceAlt,
                   borderColor: ehVencedor
@@ -131,32 +215,49 @@ export function Scoreboard({
                 </View>
 
                 <View style={styles.rightGroup}>
-                  {ehDestaque && typeof pontosDestaque === 'number' && pontosDestaque > 0 ? (
+                  {ganhouPontos ? (
                     <View
                       style={[
                         styles.solidPill,
                         { backgroundColor: tema.accent, borderColor: tema.border },
                       ]}
                     >
-                      <Text style={[styles.solidPillText, { color: tema.textOnAccent }]}>
+                      <Text
+                        style={[
+                          styles.solidPillText,
+                          { color: tema.textOnAccent },
+                        ]}
+                      >
                         +{pontosDestaque}
                       </Text>
                     </View>
                   ) : null}
 
-                  <Text style={[styles.score, { color: tema.textPrimary }]}>
-                    {jogador.pontuacao}
-                    {config.modoFim === 'pontuacao' ? (
-                      <Text style={[styles.scoreTarget, { color: tema.textSecondary }]}>
-                        /{config.pontuacaoAlvo}
-                      </Text>
-                    ) : (
-                      <Text style={[styles.scoreTarget, { color: tema.textSecondary }]}>
-                        {' '}
+                  <View style={styles.scoreRow}>
+                    <Text
+                      style={[
+                        styles.score,
+                        { color: tema.textPrimary },
+                      ]}
+                    >
+                      {jogador.pontuacao}
+                      {config.modoFim === 'pontuacao' ? (
+                        <Text
+                          style={[
+                            styles.scoreTarget,
+                            { color: tema.textSecondary },
+                          ]}
+                        >
+                          /{config.pontuacaoAlvo}
+                        </Text>
+                      ) : null}
+                    </Text>
+                    {config.modoFim === 'rodadas' ? (
+                      <Text style={[styles.scoreUnit, { color: tema.textSecondary }]}>
                         PTS
                       </Text>
-                    )}
-                  </Text>
+                    ) : null}
+                  </View>
                 </View>
               </View>
 
@@ -219,8 +320,76 @@ const styles = StyleSheet.create({
   list: {
     gap: spacing.sm,
   },
-  listCompact: {
+  compactGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.xs + 2,
+  },
+  compactChip: {
+    flexBasis: '48%',
+    flexGrow: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs + 3,
+    borderRadius: sportRadii.xs,
+    borderWidth: borders.regular,
+  },
+  compactLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    flex: 1,
+    minWidth: 0,
+  },
+  compactRank: {
+    fontFamily: fonts.extraBold,
+    fontSize: 13,
+    lineHeight: 16,
+    fontVariant: ['tabular-nums'],
+  },
+  compactSquare: {
+    width: 10,
+    height: 10,
+    borderRadius: sportRadii.none,
+    borderWidth: 1.5,
+  },
+  compactName: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 16,
+    fontWeight: '700',
+  },
+  compactRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  compactDeltaPill: {
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: sportRadii.xs,
+    borderWidth: 1.5,
+  },
+  compactDeltaText: {
+    fontFamily: fonts.extraBold,
+    fontSize: 11,
+    lineHeight: 13,
+    fontVariant: ['tabular-nums'],
+  },
+  compactScore: {
+    fontFamily: fonts.extraBold,
+    fontSize: 17,
+    lineHeight: 20,
+    fontVariant: ['tabular-nums'],
+  },
+  compactScoreTarget: {
+    fontFamily: fonts.semiBold,
+    fontSize: 12,
+    lineHeight: 15,
+    fontVariant: ['tabular-nums'],
   },
   rowContainer: {
     paddingHorizontal: spacing.sm + 4,
@@ -228,9 +397,6 @@ const styles = StyleSheet.create({
     borderRadius: sportRadii.xs,
     borderWidth: borders.regular,
     gap: spacing.xs + 2,
-  },
-  rowContainerCompact: {
-    paddingVertical: spacing.sm,
   },
   rowTop: {
     flexDirection: 'row',
@@ -275,11 +441,17 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     letterSpacing: 0.8,
     textTransform: 'uppercase',
+    fontVariant: ['tabular-nums'],
   },
   rightGroup: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+  },
+  scoreRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 4,
   },
   score: {
     fontFamily: fonts.extraBold,
@@ -291,6 +463,13 @@ const styles = StyleSheet.create({
     fontFamily: fonts.semiBold,
     fontSize: 14,
     lineHeight: 18,
+    fontVariant: ['tabular-nums'],
+  },
+  scoreUnit: {
+    fontFamily: fonts.semiBold,
+    fontSize: 13,
+    lineHeight: 17,
+    letterSpacing: 0.6,
   },
   progressTrack: {
     height: 8,
