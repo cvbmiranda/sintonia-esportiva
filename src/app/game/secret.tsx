@@ -78,6 +78,7 @@ export default function SecretScreen() {
     <Screen
       tema={rodada.carta.categoria}
       scroll={vendoAlvo}
+      contentContainerStyle={vendoAlvo ? styles.scrollCenterContent : undefined}
       footer={
         vendoAlvo ? (
           <Button
@@ -272,8 +273,13 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textAlign: 'center',
   },
+  scrollCenterContent: {
+    flexGrow: 1,
+    paddingBottom: spacing.md,
+  },
   revealContent: {
     flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
     gap: spacing.md,
   },

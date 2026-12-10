@@ -387,72 +387,67 @@ export function Dial({
     const coresTexto = COR_TEXTO_FAIXA[tema.id];
     const rotulos: RotuloSubfatia[] = [];
 
+    const adicionarRotulo = (
+      inicio: number,
+      fim: number,
+      texto: string,
+      corTexto: string,
+      corFundo: string
+    ) => {
+      const larguraFatia = fim - inicio;
+      const meio = (inicio + fim) / 2;
+      if (larguraFatia >= 4 && meio >= 3.5 && meio <= 96.5) {
+        const ponto = pontoNoArco(cx, cy, raioRotulo, meio);
+        rotulos.push({
+          x: ponto.x,
+          y: ponto.y,
+          texto,
+          corTexto,
+          corFundo,
+        });
+      }
+    };
+
     // Faixa central (4 pontos)
-    if (faixas.em_cheio.fim - faixas.em_cheio.inicio >= 4) {
-      const centro4 = (faixas.em_cheio.inicio + faixas.em_cheio.fim) / 2;
-      const p4 = pontoNoArco(cx, cy, raioRotulo, centro4);
-      rotulos.push({
-        x: p4.x,
-        y: p4.y,
-        texto: '4',
-        corTexto: coresTexto.em_cheio,
-        corFundo: tema.faixas.em_cheio,
-      });
-    }
+    adicionarRotulo(
+      faixas.em_cheio.inicio,
+      faixas.em_cheio.fim,
+      '4',
+      coresTexto.em_cheio,
+      tema.faixas.em_cheio
+    );
 
-    // Asas de 3 pontos (só exibe quando largura efetiva >= 4 unidades)
-    const larguraPertoEsq = faixas.em_cheio.inicio - faixas.perto.inicio;
-    if (larguraPertoEsq >= 4) {
-      const meio = (faixas.perto.inicio + faixas.em_cheio.inicio) / 2;
-      const p = pontoNoArco(cx, cy, raioRotulo, meio);
-      rotulos.push({
-        x: p.x,
-        y: p.y,
-        texto: '3',
-        corTexto: coresTexto.perto,
-        corFundo: tema.faixas.perto,
-      });
-    }
+    // Asas de 3 pontos
+    adicionarRotulo(
+      faixas.perto.inicio,
+      faixas.em_cheio.inicio,
+      '3',
+      coresTexto.perto,
+      tema.faixas.perto
+    );
+    adicionarRotulo(
+      faixas.em_cheio.fim,
+      faixas.perto.fim,
+      '3',
+      coresTexto.perto,
+      tema.faixas.perto
+    );
 
-    const larguraPertoDir = faixas.perto.fim - faixas.em_cheio.fim;
-    if (larguraPertoDir >= 4) {
-      const meio = (faixas.em_cheio.fim + faixas.perto.fim) / 2;
-      const p = pontoNoArco(cx, cy, raioRotulo, meio);
-      rotulos.push({
-        x: p.x,
-        y: p.y,
-        texto: '3',
-        corTexto: coresTexto.perto,
-        corFundo: tema.faixas.perto,
-      });
-    }
-
-    // Asas de 2 pontos (só exibe quando largura efetiva >= 4 unidades)
-    const larguraMaisEsq = faixas.perto.inicio - faixas.mais_ou_menos.inicio;
-    if (larguraMaisEsq >= 4) {
-      const meio = (faixas.mais_ou_menos.inicio + faixas.perto.inicio) / 2;
-      const p = pontoNoArco(cx, cy, raioRotulo, meio);
-      rotulos.push({
-        x: p.x,
-        y: p.y,
-        texto: '2',
-        corTexto: coresTexto.mais_ou_menos,
-        corFundo: tema.faixas.mais_ou_menos,
-      });
-    }
-
-    const larguraMaisDir = faixas.mais_ou_menos.fim - faixas.perto.fim;
-    if (larguraMaisDir >= 4) {
-      const meio = (faixas.perto.fim + faixas.mais_ou_menos.fim) / 2;
-      const p = pontoNoArco(cx, cy, raioRotulo, meio);
-      rotulos.push({
-        x: p.x,
-        y: p.y,
-        texto: '2',
-        corTexto: coresTexto.mais_ou_menos,
-        corFundo: tema.faixas.mais_ou_menos,
-      });
-    }
+    // Asas de 2 pontos
+    adicionarRotulo(
+      faixas.mais_ou_menos.inicio,
+      faixas.perto.inicio,
+      '2',
+      coresTexto.mais_ou_menos,
+      tema.faixas.mais_ou_menos
+    );
+    adicionarRotulo(
+      faixas.perto.fim,
+      faixas.mais_ou_menos.fim,
+      '2',
+      coresTexto.mais_ou_menos,
+      tema.faixas.mais_ou_menos
+    );
 
     return {
       pathMaisOuMenos: criarCaminhoSetorArco(
@@ -883,6 +878,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'stretch',
     gap: spacing.sm,
+    marginTop: spacing.md,
   },
   endpointShadowWrap: {
     flex: 1,

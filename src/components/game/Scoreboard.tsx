@@ -6,7 +6,6 @@ import {
   fonts,
   spacing,
   sportRadii,
-  sportTypography,
 } from '../../theme/tokens';
 import type { ConfiguracaoPartida, Jogador } from '../../types/game';
 import { Card } from '../ui/Card';
@@ -31,7 +30,6 @@ export function Scoreboard({
   compacto = false,
 }: ScoreboardProps) {
   const tema = useTema();
-  const usarDigital = tema.id === 'geral';
   const vencedoresSet = useMemo(() => new Set(vencedorIds), [vencedorIds]);
 
   const ordenados = useMemo(() => {
@@ -123,7 +121,6 @@ export function Scoreboard({
                       <Text
                         style={[
                           styles.compactDeltaText,
-                          usarDigital && styles.compactDeltaDigital,
                           { color: tema.textOnAccent },
                         ]}
                       >
@@ -134,7 +131,6 @@ export function Scoreboard({
                   <Text
                     style={[
                       styles.compactScore,
-                      usarDigital && styles.compactScoreDigital,
                       { color: tema.textPrimary },
                     ]}
                   >
@@ -143,7 +139,6 @@ export function Scoreboard({
                       <Text
                         style={[
                           styles.compactScoreTarget,
-                          usarDigital && styles.compactScoreTargetDigital,
                           { color: tema.textSecondary },
                         ]}
                       >
@@ -230,7 +225,6 @@ export function Scoreboard({
                       <Text
                         style={[
                           styles.solidPillText,
-                          usarDigital && styles.solidPillDigital,
                           { color: tema.textOnAccent },
                         ]}
                       >
@@ -243,7 +237,6 @@ export function Scoreboard({
                     <Text
                       style={[
                         styles.score,
-                        usarDigital && styles.scoreDigital,
                         { color: tema.textPrimary },
                       ]}
                     >
@@ -252,7 +245,6 @@ export function Scoreboard({
                         <Text
                           style={[
                             styles.scoreTarget,
-                            usarDigital && styles.scoreTargetDigital,
                             { color: tema.textSecondary },
                           ]}
                         >
@@ -385,11 +377,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.extraBold,
     fontSize: 11,
     lineHeight: 13,
-  },
-  compactDeltaDigital: {
-    ...sportTypography.digitalDigit,
-    fontSize: 9,
-    lineHeight: 13,
+    fontVariant: ['tabular-nums'],
   },
   compactScore: {
     fontFamily: fonts.extraBold,
@@ -397,20 +385,11 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     fontVariant: ['tabular-nums'],
   },
-  compactScoreDigital: {
-    ...sportTypography.digitalDigit,
-    fontSize: 13,
-    lineHeight: 18,
-  },
   compactScoreTarget: {
     fontFamily: fonts.semiBold,
     fontSize: 12,
     lineHeight: 15,
-  },
-  compactScoreTargetDigital: {
-    ...sportTypography.digitalDigit,
-    fontSize: 10,
-    lineHeight: 15,
+    fontVariant: ['tabular-nums'],
   },
   rowContainer: {
     paddingHorizontal: spacing.sm + 4,
@@ -462,12 +441,7 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     letterSpacing: 0.8,
     textTransform: 'uppercase',
-  },
-  solidPillDigital: {
-    ...sportTypography.digitalDigit,
-    fontSize: 10,
-    lineHeight: 15,
-    letterSpacing: 0,
+    fontVariant: ['tabular-nums'],
   },
   rightGroup: {
     flexDirection: 'row',
@@ -485,20 +459,11 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     fontVariant: ['tabular-nums'],
   },
-  scoreDigital: {
-    ...sportTypography.digitalDigit,
-    fontSize: 17,
-    lineHeight: 22,
-  },
   scoreTarget: {
     fontFamily: fonts.semiBold,
     fontSize: 14,
     lineHeight: 18,
-  },
-  scoreTargetDigital: {
-    ...sportTypography.digitalDigit,
-    fontSize: 11,
-    lineHeight: 17,
+    fontVariant: ['tabular-nums'],
   },
   scoreUnit: {
     fontFamily: fonts.semiBold,

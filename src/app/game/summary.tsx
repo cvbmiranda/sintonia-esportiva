@@ -173,13 +173,7 @@ export default function SummaryScreen() {
                   {vencedor.nome}
                 </Text>
                 <View style={styles.winnerScoreRow}>
-                  <Text
-                    style={[
-                      styles.winnerScore,
-                      usarDigital && styles.winnerScoreDigital,
-                      { color: tema.accent },
-                    ]}
-                  >
+                  <Text style={[styles.winnerScore, { color: tema.accent }]}>
                     {vencedor.pontuacao}
                   </Text>
                   <Text style={[styles.winnerScoreUnit, { color: tema.accent }]}>
@@ -338,11 +332,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 20,
     fontVariant: ['tabular-nums'],
-  },
-  winnerScoreDigital: {
-    ...sportTypography.digitalDigit,
-    fontSize: 13,
-    lineHeight: 19,
   },
   winnerScoreUnit: {
     fontFamily: fonts.extraBold,

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
   StyleSheet,
   useWindowDimensions,
@@ -23,6 +23,10 @@ import { TEMAS } from '../../theme/tokens';
  * - Faixa divisória diagonal sólida (TEMAS.geral)
  */
 export function SplitCourtBackground() {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const clipFutebolId = `clipFutebol-${uid}`;
+  const clipBasqueteId = `clipBasquete-${uid}`;
+
   const janela = useWindowDimensions();
   const [tamanho, setTamanho] = useState({
     width: janela.width,
@@ -73,16 +77,16 @@ export function SplitCourtBackground() {
     >
       <Svg width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
         <Defs>
-          <ClipPath id="clip-futebol">
+          <ClipPath id={clipFutebolId}>
             <Polygon points={`0,0 ${w},0 0,${h}`} />
           </ClipPath>
-          <ClipPath id="clip-basquete">
+          <ClipPath id={clipBasqueteId}>
             <Polygon points={`${w},0 ${w},${h} 0,${h}`} />
           </ClipPath>
         </Defs>
 
         {/* Lado superior esquerdo: Futebol */}
-        <G clipPath="url(#clip-futebol)">
+        <G clipPath={`url(#${clipFutebolId})`}>
           {Array.from({ length: qtdFaixas }).map((_, idx) => (
             <Rect
               key={`fut-${idx}`}
@@ -123,7 +127,7 @@ export function SplitCourtBackground() {
         </G>
 
         {/* Lado inferior direito: Basquete */}
-        <G clipPath="url(#clip-basquete)">
+        <G clipPath={`url(#${clipBasqueteId})`}>
           <Rect x={0} y={0} width={w} height={h} fill={bas.bg} />
           {tabuas.map((tabua, idx) => (
             <Rect

@@ -47,6 +47,7 @@ export default function GuessScreen() {
     <Screen
       tema={rodada.carta.categoria}
       scroll
+      contentContainerStyle={styles.scrollCenterContent}
       footer={
         <Button
           label="Confirmar palpite"
@@ -111,8 +112,13 @@ export default function GuessScreen() {
 }
 
 const styles = StyleSheet.create({
+  scrollCenterContent: {
+    flexGrow: 1,
+    paddingBottom: spacing.md,
+  },
   content: {
     flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
     gap: spacing.md,
   },

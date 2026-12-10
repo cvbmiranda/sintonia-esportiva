@@ -45,6 +45,9 @@ export function RoundHeader({
 
   const handleConfirmarSaida = () => {
     setConfirmarSaidaAberto(false);
+    if (router.canDismiss()) {
+      router.dismissAll();
+    }
     router.replace('/' as Href);
   };
 
