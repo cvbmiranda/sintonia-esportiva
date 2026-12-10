@@ -9,11 +9,19 @@ import Animated, {
   withDelay,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Line, Path, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Line, Path, Polygon, Text as SvgText } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 import { ESCALA_MAX, ESCALA_MIN, LIMITES_FAIXA } from '../../engine/scoring';
-import { colors, faixaColors, radii } from '../../theme/tokens';
+import { useTema } from '../../theme/ThemeContext';
+import {
+  borders,
+  fonts,
+  obterTemaPorCategoria,
+  sportRadii,
+  type TemaId,
+} from '../../theme/tokens';
 import { tocarTickDial } from '../../utils/haptics';
+import { DialBall } from './DialBall';
 import {
   calcularFaixasAlvo,
   criarCaminhoSetorArco,
@@ -30,9 +38,29 @@ export interface DialProps {
   largura?: number;
   animarRevelacao?: boolean;
   onRevelacaoConcluida?: () => void;
+  temaOverride?: TemaId;
 }
 
-const MARCAS_ESCALA = [0, 25, 50, 75, 100] as const;
+const MARCAS_GERAL = [0, 12.5, 25, 37.5, 50, 62.5, 75, 87.5, 100] as const;
+
+const COR_TEXTO_FAIXA: Record<TemaId, { em_cheio: string; perto: string; mais_ou_menos: string }> =
+  {
+    futebol: {
+      em_cheio: '#111812',
+      perto: '#111812',
+      mais_ou_menos: '#F8FAF7',
+    },
+    basquete: {
+      em_cheio: '#FFFDF9',
+      perto: '#1E1610',
+      mais_ou_menos: '#1E1610',
+    },
+    geral: {
+      em_cheio: '#111111',
+      perto: '#F7F6F0',
+      mais_ou_menos: '#F7F6F0',
+    },
+  };
 
 export function Dial({
   modo,
@@ -42,22 +70,29 @@ export function Dial({
   largura: larguraProp,
   animarRevelacao = false,
   onRevelacaoConcluida,
+  temaOverride,
 }: DialProps) {
+  const temaContexto = useTema();
+  const tema = temaOverride ? obterTemaPorCategoria(temaOverride) : temaContexto;
+
   const { width: larguraJanela } = useWindowDimensions();
   const largura = larguraProp ?? Math.min(Math.max(larguraJanela - 48, 260), 340);
 
-  const paddingHorizontal = 12;
-  const paddingTop = 14;
+  const tamanhoBola = 22;
+  const paddingHorizontal = 16;
+  const paddingTop = 18;
   const paddingBottom = 22;
 
   const cx = largura / 2;
   const raioExterno = largura / 2 - paddingHorizontal;
-  const raioInterno = raioExterno * 0.36;
+  const raioInterno = raioExterno * 0.34;
   const cy = raioExterno + paddingTop;
   const altura = cy + paddingBottom;
 
-  const comprimentoPonteiro = raioExterno - 4;
-  const larguraPonteiro = 6;
+  // O centro da bola fica alinhado exatamente em `raioExterno`, correndo sobre o arco
+  const alturaPonteiroHalf = raioExterno + tamanhoBola / 2;
+  const larguraContainerPonteiro = tamanhoBola;
+  const larguraHaste = 6;
   const tamanhoPivo = 24;
 
   const valorShared = useSharedValue(valorPalpite);
@@ -189,9 +224,7 @@ export function Dial({
 
   const estiloCortina = useAnimatedStyle(() => {
     const graus = interpolate(progressoCortina.value, [0, 1], [0, 180]);
-    const opacidade = interpolate(progressoCortina.value, [0, 0.92, 1], [1, 1, 0]);
     return {
-      opacity: opacidade,
       transform: [{ rotate: `${graus}deg` }],
     };
   });
@@ -201,8 +234,34 @@ export function Dial({
     [cx, cy, raioExterno, raioInterno]
   );
 
-  // Path semicircular da cortina centralizado no seu próprio box (raioExterno, raioExterno)
-  const tamanhoBoxCortina = raioExterno * 2 + 4;
+  const arcoSecundarioRaio = raioExterno * 0.68;
+  const arcoSecundarioPath = useMemo(() => {
+    const esq = pontoNoArco(cx, cy, arcoSecundarioRaio, 0);
+    const dir = pontoNoArco(cx, cy, arcoSecundarioRaio, 100);
+    return `M ${esq.x.toFixed(2)} ${esq.y.toFixed(2)} A ${arcoSecundarioRaio} ${arcoSecundarioRaio} 0 0 1 ${dir.x.toFixed(2)} ${dir.y.toFixed(2)}`;
+  }, [cx, cy, arcoSecundarioRaio]);
+
+  const arcoExternoPath = useMemo(() => {
+    const esq = pontoNoArco(cx, cy, raioExterno, 0);
+    const dir = pontoNoArco(cx, cy, raioExterno, 100);
+    return `M ${esq.x.toFixed(2)} ${esq.y.toFixed(2)} A ${raioExterno} ${raioExterno} 0 0 1 ${dir.x.toFixed(2)} ${dir.y.toFixed(2)}`;
+  }, [cx, cy, raioExterno]);
+
+  // Garrafão trapezoidal para o tema basquete
+  const pontosGarrafao = useMemo(() => {
+    const baseMeia = raioExterno * 0.34;
+    const topoMeia = raioExterno * 0.22;
+    const alturaGarrafao = raioExterno * 0.44;
+    return [
+      `${(cx - baseMeia).toFixed(1)},${cy.toFixed(1)}`,
+      `${(cx - topoMeia).toFixed(1)},${(cy - alturaGarrafao).toFixed(1)}`,
+      `${(cx + topoMeia).toFixed(1)},${(cy - alturaGarrafao).toFixed(1)}`,
+      `${(cx + baseMeia).toFixed(1)},${cy.toFixed(1)}`,
+    ].join(' ');
+  }, [cx, cy, raioExterno]);
+
+  // Cortina semicircular centrada no seu próprio box
+  const tamanhoBoxCortina = raioExterno * 2 + 6;
   const centroCortina = tamanhoBoxCortina / 2;
   const caminhoCortina = useMemo(
     () =>
@@ -224,6 +283,7 @@ export function Dial({
 
     const faixas = calcularFaixasAlvo(alvo);
     const raioRotulo = (raioExterno + raioInterno) * 0.54;
+    const coresTexto = COR_TEXTO_FAIXA[tema.id];
 
     const rotulos: { x: number; y: number; texto: string; corTexto: string }[] = [];
 
@@ -232,27 +292,37 @@ export function Dial({
       x: ponto4.x,
       y: ponto4.y,
       texto: '4',
-      corTexto: colors.background,
+      corTexto: coresTexto.em_cheio,
     });
 
     const offset3 = (LIMITES_FAIXA.em_cheio + LIMITES_FAIXA.perto) / 2;
     if (alvo - offset3 >= 2) {
       const p3Esq = pontoNoArco(cx, cy, raioRotulo, alvo - offset3);
-      rotulos.push({ x: p3Esq.x, y: p3Esq.y, texto: '3', corTexto: colors.background });
+      rotulos.push({ x: p3Esq.x, y: p3Esq.y, texto: '3', corTexto: coresTexto.perto });
     }
     if (alvo + offset3 <= 98) {
       const p3Dir = pontoNoArco(cx, cy, raioRotulo, alvo + offset3);
-      rotulos.push({ x: p3Dir.x, y: p3Dir.y, texto: '3', corTexto: colors.background });
+      rotulos.push({ x: p3Dir.x, y: p3Dir.y, texto: '3', corTexto: coresTexto.perto });
     }
 
     const offset2 = (LIMITES_FAIXA.perto + LIMITES_FAIXA.mais_ou_menos) / 2;
     if (alvo - offset2 >= 2) {
       const p2Esq = pontoNoArco(cx, cy, raioRotulo, alvo - offset2);
-      rotulos.push({ x: p2Esq.x, y: p2Esq.y, texto: '2', corTexto: colors.background });
+      rotulos.push({
+        x: p2Esq.x,
+        y: p2Esq.y,
+        texto: '2',
+        corTexto: coresTexto.mais_ou_menos,
+      });
     }
     if (alvo + offset2 <= 98) {
       const p2Dir = pontoNoArco(cx, cy, raioRotulo, alvo + offset2);
-      rotulos.push({ x: p2Dir.x, y: p2Dir.y, texto: '2', corTexto: colors.background });
+      rotulos.push({
+        x: p2Dir.x,
+        y: p2Dir.y,
+        texto: '2',
+        corTexto: coresTexto.mais_ou_menos,
+      });
     }
 
     return {
@@ -282,40 +352,124 @@ export function Dial({
       ),
       rotulos,
     };
-  }, [mostrarAlvo, alvo, cx, cy, raioExterno, raioInterno]);
+  }, [mostrarAlvo, alvo, cx, cy, raioExterno, raioInterno, tema.id]);
+
+  const corArcoExterno = tema.id === 'geral' ? tema.border : tema.courtLine;
 
   const conteudoDial = (
     <View style={[styles.container, { width: largura, height: altura }]}>
       <Svg width={largura} height={altura} viewBox={`0 0 ${largura} ${altura}`}>
-        {/* Semicírculo de fundo */}
-        <Path
-          d={trilhaFundo}
-          fill={colors.surfaceElevated}
-          stroke={colors.border}
-          strokeWidth={2}
-        />
+        {/* Semicírculo base sólido */}
+        <Path d={trilhaFundo} fill={tema.surfaceAlt} />
 
-        {/* Faixas de pontuação (visíveis em 'alvo' e 'revelacao') */}
+        {/* Marcações geométricas temáticas (atrás das faixas) */}
+        {tema.id === 'futebol' ? (
+          <>
+            <Path
+              d={arcoSecundarioPath}
+              fill="none"
+              stroke={tema.borderMuted}
+              strokeWidth={1.5}
+            />
+            <Line
+              x1={cx}
+              y1={cy - raioExterno}
+              x2={cx}
+              y2={cy - raioInterno}
+              stroke={tema.courtLine}
+              strokeWidth={1.5}
+            />
+            <Circle
+              cx={cx}
+              cy={cy - (raioExterno + raioInterno) * 0.5}
+              r={3}
+              fill={tema.courtLine}
+            />
+          </>
+        ) : tema.id === 'basquete' ? (
+          <>
+            <Path
+              d={arcoSecundarioPath}
+              fill="none"
+              stroke={tema.courtLine}
+              strokeWidth={2}
+            />
+            <Polygon
+              points={pontosGarrafao}
+              fill="none"
+              stroke={tema.borderMuted}
+              strokeWidth={1.5}
+            />
+          </>
+        ) : (
+          <>
+            <Path
+              d={arcoSecundarioPath}
+              fill="none"
+              stroke={tema.borderMuted}
+              strokeWidth={1.5}
+            />
+            {MARCAS_GERAL.map((marca) => {
+              const ehDestaque = marca === 0 || marca === 50 || marca === 100;
+              const pFora = pontoNoArco(cx, cy, raioExterno - 2, marca);
+              const pDentro = pontoNoArco(
+                cx,
+                cy,
+                raioExterno - (ehDestaque ? 14 : 8),
+                marca
+              );
+
+              return (
+                <Line
+                  key={marca}
+                  x1={pFora.x}
+                  y1={pFora.y}
+                  x2={pDentro.x}
+                  y2={pDentro.y}
+                  stroke={marca === 50 ? tema.accent : ehDestaque ? tema.border : tema.borderMuted}
+                  strokeWidth={ehDestaque ? 2.5 : 1.5}
+                />
+              );
+            })}
+          </>
+        )}
+
+        {/* Faixas monocromáticas de pontuação (visíveis em 'alvo' e 'revelacao') */}
         {dadosFaixas ? (
           <>
             {dadosFaixas.pathMaisOuMenos ? (
-              <Path d={dadosFaixas.pathMaisOuMenos} fill={faixaColors.mais_ou_menos} />
+              <Path
+                d={dadosFaixas.pathMaisOuMenos}
+                fill={tema.faixas.mais_ou_menos}
+                stroke={tema.border}
+                strokeWidth={1.5}
+              />
             ) : null}
             {dadosFaixas.pathPerto ? (
-              <Path d={dadosFaixas.pathPerto} fill={faixaColors.perto} />
+              <Path
+                d={dadosFaixas.pathPerto}
+                fill={tema.faixas.perto}
+                stroke={tema.border}
+                strokeWidth={1.5}
+              />
             ) : null}
             {dadosFaixas.pathEmCheio ? (
-              <Path d={dadosFaixas.pathEmCheio} fill={faixaColors.em_cheio} />
+              <Path
+                d={dadosFaixas.pathEmCheio}
+                fill={tema.faixas.em_cheio}
+                stroke={tema.border}
+                strokeWidth={1.5}
+              />
             ) : null}
 
             {dadosFaixas.rotulos.map((rotulo, indice) => (
               <SvgText
                 key={indice}
                 x={rotulo.x}
-                y={rotulo.y + 4}
+                y={rotulo.y + 5}
                 fill={rotulo.corTexto}
-                fontSize={12}
-                fontWeight="800"
+                fontFamily={fonts.extraBold}
+                fontSize={14}
                 textAnchor="middle"
               >
                 {rotulo.texto}
@@ -324,44 +478,24 @@ export function Dial({
           </>
         ) : null}
 
-        {/* Marcações sutis de escala nas bordas e no centro */}
-        {MARCAS_ESCALA.map((marca) => {
-          const ehCentro = marca === 50;
-          const pFora = pontoNoArco(cx, cy, raioExterno + 1, marca);
-          const pDentro = pontoNoArco(
-            cx,
-            cy,
-            raioExterno - (ehCentro ? 12 : 7),
-            marca
-          );
-
-          return (
-            <Line
-              key={marca}
-              x1={pFora.x}
-              y1={pFora.y}
-              x2={pDentro.x}
-              y2={pDentro.y}
-              stroke={ehCentro ? colors.textSecondary : colors.border}
-              strokeWidth={ehCentro ? 2.5 : 1.5}
-              strokeLinecap="round"
-            />
-          );
-        })}
-
-        {/* Linha de base do semicírculo */}
+        {/* Contorno externo bem marcado e linha de base sólida */}
+        <Path
+          d={arcoExternoPath}
+          fill="none"
+          stroke={corArcoExterno}
+          strokeWidth={borders.thick}
+        />
         <Line
           x1={cx - raioExterno}
           y1={cy}
           x2={cx + raioExterno}
           y2={cy}
-          stroke={colors.border}
-          strokeWidth={2}
-          strokeLinecap="round"
+          stroke={tema.border}
+          strokeWidth={borders.thick}
         />
       </Svg>
 
-      {/* Camada de cortina/tampa semicircular entre o alvo e o ponteiro */}
+      {/* Cortina semicircular rotativa entre o alvo e o ponteiro (100% sólida) */}
       {deveAnimarCortina ? (
         <View
           pointerEvents="none"
@@ -392,16 +526,16 @@ export function Dial({
             >
               <Path
                 d={caminhoCortina}
-                fill={colors.surfaceElevated}
-                stroke={colors.border}
-                strokeWidth={2}
+                fill={tema.surfaceAlt}
+                stroke={tema.border}
+                strokeWidth={borders.regular}
               />
             </Svg>
           </Animated.View>
         </View>
       ) : null}
 
-      {/* Ponteiro animado girando exatamente em torno de (cx, cy), sempre na frente da cortina */}
+      {/* Ponteiro com bola temática girando em torno de (cx, cy) */}
       {mostrarPonteiro ? (
         <>
           <Animated.View
@@ -409,27 +543,34 @@ export function Dial({
             style={[
               styles.needleWrapper,
               {
-                width: larguraPonteiro,
-                height: comprimentoPonteiro * 2,
-                left: cx - larguraPonteiro / 2,
-                top: cy - comprimentoPonteiro,
+                width: larguraContainerPonteiro,
+                height: alturaPonteiroHalf * 2,
+                left: cx - larguraContainerPonteiro / 2,
+                top: cy - alturaPonteiroHalf,
               },
               estiloPonteiro,
             ]}
           >
+            {/* Haste reta firme */}
             <View
               style={[
-                styles.needleBar,
+                styles.needleShaft,
                 {
-                  width: larguraPonteiro,
-                  height: comprimentoPonteiro,
+                  width: larguraHaste,
+                  height: raioExterno,
+                  top: tamanhoBola / 2,
+                  backgroundColor: tema.pointer,
+                  borderColor: tema.shadow,
                 },
               ]}
-            >
-              <View style={styles.needleTip} />
+            />
+            {/* Bola esportiva na ponta alinhada ao arco */}
+            <View style={styles.ballTip}>
+              <DialBall temaId={tema.id} tamanho={tamanhoBola} />
             </View>
           </Animated.View>
 
+          {/* Pivô central sólido */}
           <View
             pointerEvents="none"
             style={[
@@ -437,12 +578,20 @@ export function Dial({
               {
                 width: tamanhoPivo,
                 height: tamanhoPivo,
+                borderRadius: tamanhoPivo / 2,
                 left: cx - tamanhoPivo / 2,
                 top: cy - tamanhoPivo / 2,
+                backgroundColor: tema.surface,
+                borderColor: tema.border,
               },
             ]}
           >
-            <View style={styles.pivotInner} />
+            <View
+              style={[
+                styles.pivotInner,
+                { backgroundColor: tema.accent },
+              ]}
+            />
           </View>
         </>
       ) : null}
@@ -476,34 +625,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-start',
   },
-  needleBar: {
-    backgroundColor: colors.danger,
-    borderRadius: radii.full,
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    borderWidth: 1,
-    borderColor: colors.textPrimary,
+  needleShaft: {
+    position: 'absolute',
+    borderWidth: 1.5,
+    borderRadius: sportRadii.xs,
   },
-  needleTip: {
-    width: 10,
-    height: 10,
-    borderRadius: radii.full,
-    backgroundColor: colors.textPrimary,
-    marginTop: -3,
+  ballTip: {
+    position: 'absolute',
+    top: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   pivotOuter: {
     position: 'absolute',
-    borderRadius: radii.full,
-    backgroundColor: colors.textPrimary,
-    borderWidth: 3,
-    borderColor: colors.danger,
+    borderWidth: borders.thick,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pivotInner: {
-    width: 6,
-    height: 6,
-    borderRadius: radii.full,
-    backgroundColor: colors.background,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
 });
