@@ -2,13 +2,7 @@
 
 Jogo mobile **100% offline** de mesa e resenha esportiva desenvolvido com **React Native**, **Expo** e **TypeScript**, inspirado na dinâmica de espectro de adivinhação em grupo — com baralho próprio de 75 cartas sobre **Futebol**, **Basquete** e **Geral Esportivo**.
 
-## Demonstração e Telas
-
-<!-- Substitua os arquivos em docs/screenshots/ pelos prints finais capturados no aparelho -->
-
-| Dial em movimento |
-| :---: |
-| <img src="docs/screenshots/dial-demo.gif" width="240" /> |
+## Demonstração e Telas 
 
 ### Fluxo geral
 
@@ -51,7 +45,7 @@ A interface utiliza **cores 100% sólidas** (sem translucidez, glow ou gradiente
 - **Tela inicial dividida:** fundo diagonal em SVG combinando gramado de futebol e parquet de basquete (`SplitCourtBackground`), placa de título hero de alto contraste e dial em modo `demo` com loop suave na UI thread (pausado automaticamente quando a tela perde foco, o app vai para segundo plano ou o modal *Como jogar* abre).
 - **Futebol:** gramado listrado com marcações secas de campo, faixas de pontuação em escala ouro → branco-giz (`#FACC15` / `#FDE68A` / `#EEF2EC`) e ponteiro com bola de futebol.
 - **Basquete:** parquet claro de madeira, cards off-white com texto escuro de alto contraste, arco de três pontos com garrafão, contorno preto nítido no dial e ponteiro com bola de basquete.
-- **Geral Esportivo:** painel escuro de placar de estádio com grade geométrica, régua de marcação, destaque âmbar e dígitos LED de 7 segmentos (`DSEG7 Classic Bold`) aplicados exclusivamente nos valores numéricos de placar e pontuação.
+- **Geral Esportivo:** painel escuro de placar de estádio com grade geométrica, régua de marcação, destaque âmbar e dígitos LED de 7 segmentos (`DSEG7 Classic Bold`) aplicados nos números de destaque do tema Geral (contador da configuração e indicadores da Súmula).
 - **Súmula temática automática:** ao fim da partida, a Súmula adota automaticamente o tema da categoria mais jogada no histórico da partida (caindo para **Geral Esportivo** em caso de empate).
 - **Ergonomia de rodada:** dial em largura total com os extremos da carta ancorados nas pontas do arco, dígitos `2`/`3`/`4` renderizados acima da haste do ponteiro somente após a cortina abrir (sem spoiler), placar compacto em grade de fichas para 2 a 8 times na tela de revelação e modal de confirmação ao tocar em `< INÍCIO` preservando a partida salva.
 
