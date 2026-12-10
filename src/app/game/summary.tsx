@@ -22,7 +22,7 @@ function EmblemaTrofeu() {
 
   return (
     <View style={styles.trophyBox}>
-      <Svg width={68} height={68} viewBox="0 0 76 76">
+      <Svg width={56} height={56} viewBox="0 0 76 76">
         {/* Sombra dura da placa chanfrada */}
         <Polygon
           points="16,8 64,8 72,16 72,64 64,72 16,72 8,64 8,16"
@@ -242,12 +242,12 @@ export default function SummaryScreen() {
 
 const styles = StyleSheet.create({
   content: {
-    gap: spacing.sm + 4,
+    gap: spacing.sm + 2,
   },
   heroCard: {
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.md,
+    gap: spacing.xs + 2,
+    paddingVertical: spacing.sm + 4,
     paddingHorizontal: spacing.md,
   },
   trophyBox: {

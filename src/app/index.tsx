@@ -35,7 +35,7 @@ const PASSOS_COMO_JOGAR = [
   'Em cada rodada, o Narrador da vez recebe o celular em segredo e vê onde está o alvo no mostrador.',
   'O Narrador fala uma única dica esportiva que represente exatamente aquela posição entre os dois extremos.',
   'Depois é hora de passar a bola: o grupo debate a dica e posiciona o ponteiro no ponto escolhido.',
-  'Quanto mais perto do centro, mais pontos (4 na gaveta, 3 perto, 2 na trave). Ganha quem liderar o placar!',
+  'Quanto mais perto o grupo chegar do alvo, mais pontos o time do Narrador da vez marca na rodada (4 na gaveta, 3 perto, 2 na trave). Ganha quem liderar o placar!',
 ] as const;
 
 export default function HomeScreen() {
