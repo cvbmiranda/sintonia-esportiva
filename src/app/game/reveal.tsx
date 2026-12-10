@@ -197,9 +197,20 @@ export default function RevealScreen() {
                   },
                 ]}
               >
-                <Text style={[styles.pointsPillText, { color: corTextoPill }]}>
-                  {pontos > 0 ? `+${pontos} PONTOS` : '0 PONTOS'}
-                </Text>
+                {tema.id === 'geral' ? (
+                  <View style={styles.pointsPillRow}>
+                    <Text style={[styles.pointsPillDigital, { color: corTextoPill }]}>
+                      {pontos > 0 ? `+${pontos}` : '0'}
+                    </Text>
+                    <Text style={[styles.pointsPillText, { color: corTextoPill }]}>
+                      PONTOS
+                    </Text>
+                  </View>
+                ) : (
+                  <Text style={[styles.pointsPillText, { color: corTextoPill }]}>
+                    {pontos > 0 ? `+${pontos} PONTOS` : '0 PONTOS'}
+                  </Text>
+                )}
               </View>
 
               <View style={styles.scorerRow}>
@@ -284,6 +295,16 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: sportRadii.xs,
     borderWidth: borders.regular,
+  },
+  pointsPillRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 5,
+  },
+  pointsPillDigital: {
+    ...sportTypography.digitalDigit,
+    fontSize: 11,
+    lineHeight: 16,
   },
   pointsPillText: {
     fontFamily: fonts.extraBold,

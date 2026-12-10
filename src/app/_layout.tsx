@@ -18,6 +18,7 @@ export default function RootLayout() {
     [fonts.semiBold]: BarlowCondensed_600SemiBold,
     [fonts.bold]: BarlowCondensed_700Bold,
     [fonts.extraBold]: BarlowCondensed_800ExtraBold,
+    [fonts.digital]: require('../../assets/fonts/DSEG7Classic-Bold.ttf'),
   });
 
   useEffect(() => {

@@ -130,6 +130,7 @@ export const fonts = {
   semiBold: 'BarlowCondensed-SemiBold',
   bold: 'BarlowCondensed-Bold',
   extraBold: 'BarlowCondensed-ExtraBold',
+  digital: 'DSEG7Classic-Bold',
 } as const;
 
 /**
@@ -174,6 +175,10 @@ export const sportTypography = {
     fontSize: 36,
     lineHeight: 40,
     letterSpacing: 0.5,
+    fontVariant: ['tabular-nums'] as ['tabular-nums'],
+  },
+  digitalDigit: {
+    fontFamily: fonts.digital,
     fontVariant: ['tabular-nums'] as ['tabular-nums'],
   },
   display: {

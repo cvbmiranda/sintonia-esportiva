@@ -6,6 +6,7 @@ import {
   fonts,
   spacing,
   sportRadii,
+  sportTypography,
 } from '../../theme/tokens';
 import type { ConfiguracaoPartida, Jogador } from '../../types/game';
 import { Card } from '../ui/Card';
@@ -30,6 +31,7 @@ export function Scoreboard({
   compacto = false,
 }: ScoreboardProps) {
   const tema = useTema();
+  const usarDigital = tema.id === 'geral';
   const vencedoresSet = useMemo(() => new Set(vencedorIds), [vencedorIds]);
 
   const ordenados = useMemo(() => {
@@ -119,18 +121,29 @@ export function Scoreboard({
                       ]}
                     >
                       <Text
-                        style={[styles.compactDeltaText, { color: tema.textOnAccent }]}
+                        style={[
+                          styles.compactDeltaText,
+                          usarDigital && styles.compactDeltaDigital,
+                          { color: tema.textOnAccent },
+                        ]}
                       >
                         +{pontosDestaque}
                       </Text>
                     </View>
                   ) : null}
-                  <Text style={[styles.compactScore, { color: tema.textPrimary }]}>
+                  <Text
+                    style={[
+                      styles.compactScore,
+                      usarDigital && styles.compactScoreDigital,
+                      { color: tema.textPrimary },
+                    ]}
+                  >
                     {jogador.pontuacao}
                     {config.modoFim === 'pontuacao' ? (
                       <Text
                         style={[
                           styles.compactScoreTarget,
+                          usarDigital && styles.compactScoreTargetDigital,
                           { color: tema.textSecondary },
                         ]}
                       >
@@ -214,25 +227,45 @@ export function Scoreboard({
                         { backgroundColor: tema.accent, borderColor: tema.border },
                       ]}
                     >
-                      <Text style={[styles.solidPillText, { color: tema.textOnAccent }]}>
+                      <Text
+                        style={[
+                          styles.solidPillText,
+                          usarDigital && styles.solidPillDigital,
+                          { color: tema.textOnAccent },
+                        ]}
+                      >
                         +{pontosDestaque}
                       </Text>
                     </View>
                   ) : null}
 
-                  <Text style={[styles.score, { color: tema.textPrimary }]}>
-                    {jogador.pontuacao}
-                    {config.modoFim === 'pontuacao' ? (
-                      <Text style={[styles.scoreTarget, { color: tema.textSecondary }]}>
-                        /{config.pontuacaoAlvo}
-                      </Text>
-                    ) : (
-                      <Text style={[styles.scoreTarget, { color: tema.textSecondary }]}>
-                        {' '}
+                  <View style={styles.scoreRow}>
+                    <Text
+                      style={[
+                        styles.score,
+                        usarDigital && styles.scoreDigital,
+                        { color: tema.textPrimary },
+                      ]}
+                    >
+                      {jogador.pontuacao}
+                      {config.modoFim === 'pontuacao' ? (
+                        <Text
+                          style={[
+                            styles.scoreTarget,
+                            usarDigital && styles.scoreTargetDigital,
+                            { color: tema.textSecondary },
+                          ]}
+                        >
+                          /{config.pontuacaoAlvo}
+                        </Text>
+                      ) : null}
+                    </Text>
+                    {config.modoFim === 'rodadas' ? (
+                      <Text style={[styles.scoreUnit, { color: tema.textSecondary }]}>
                         PTS
                       </Text>
-                    )}
-                  </Text>
+                    ) : null}
+                  </View>
                 </View>
               </View>
 
@@ -353,15 +386,30 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 13,
   },
+  compactDeltaDigital: {
+    ...sportTypography.digitalDigit,
+    fontSize: 9,
+    lineHeight: 13,
+  },
   compactScore: {
     fontFamily: fonts.extraBold,
     fontSize: 17,
     lineHeight: 20,
     fontVariant: ['tabular-nums'],
   },
+  compactScoreDigital: {
+    ...sportTypography.digitalDigit,
+    fontSize: 13,
+    lineHeight: 18,
+  },
   compactScoreTarget: {
     fontFamily: fonts.semiBold,
     fontSize: 12,
+    lineHeight: 15,
+  },
+  compactScoreTargetDigital: {
+    ...sportTypography.digitalDigit,
+    fontSize: 10,
     lineHeight: 15,
   },
   rowContainer: {
@@ -415,10 +463,21 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
+  solidPillDigital: {
+    ...sportTypography.digitalDigit,
+    fontSize: 10,
+    lineHeight: 15,
+    letterSpacing: 0,
+  },
   rightGroup: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+  },
+  scoreRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 4,
   },
   score: {
     fontFamily: fonts.extraBold,
@@ -426,10 +485,26 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     fontVariant: ['tabular-nums'],
   },
+  scoreDigital: {
+    ...sportTypography.digitalDigit,
+    fontSize: 17,
+    lineHeight: 22,
+  },
   scoreTarget: {
     fontFamily: fonts.semiBold,
     fontSize: 14,
     lineHeight: 18,
+  },
+  scoreTargetDigital: {
+    ...sportTypography.digitalDigit,
+    fontSize: 11,
+    lineHeight: 17,
+  },
+  scoreUnit: {
+    fontFamily: fonts.semiBold,
+    fontSize: 13,
+    lineHeight: 17,
+    letterSpacing: 0.6,
   },
   progressTrack: {
     height: 8,

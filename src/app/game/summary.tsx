@@ -8,18 +8,18 @@ import { Card } from '../../components/ui/Card';
 import { Screen } from '../../components/ui/Screen';
 import { calcularResumoPartida } from '../../engine/match';
 import { useGameStore } from '../../store/useGameStore';
+import { obterTemaMaisJogado } from '../../theme/obterTemaMaisJogado';
 import {
   borders,
   fonts,
+  obterTemaPorCategoria,
   spacing,
   sportRadii,
   sportTypography,
-  TEMAS,
+  type TemaEsportivo,
 } from '../../theme/tokens';
 
-function EmblemaTrofeu() {
-  const tema = TEMAS.geral;
-
+function EmblemaTrofeu({ tema }: { tema: TemaEsportivo }) {
   return (
     <View style={styles.trophyBox}>
       <Svg width={56} height={56} viewBox="0 0 76 76">
@@ -57,14 +57,21 @@ function EmblemaTrofeu() {
         />
         {/* Haste e base */}
         <Rect x={32} y={45} width={8} height={7} fill={tema.border} />
-        <Rect x={24} y={51} width={24} height={5} fill={tema.accent} stroke={tema.shadow} strokeWidth={1.5} />
+        <Rect
+          x={24}
+          y={51}
+          width={24}
+          height={5}
+          fill={tema.accent}
+          stroke={tema.shadow}
+          strokeWidth={1.5}
+        />
       </Svg>
     </View>
   );
 }
 
 export default function SummaryScreen() {
-  const tema = TEMAS.geral;
   const partida = useGameStore((state) => state.partida);
   const iniciarNovaPartida = useGameStore((state) => state.iniciarNovaPartida);
   const encerrarPartidaAtual = useGameStore((state) => state.encerrarPartidaAtual);
@@ -72,6 +79,10 @@ export default function SummaryScreen() {
   if (!partida) {
     return <Redirect href={'/' as Href} />;
   }
+
+  const temaFinal = obterTemaMaisJogado(partida);
+  const tema = obterTemaPorCategoria(temaFinal);
+  const usarDigital = tema.id === 'geral';
 
   const vencedores = partida.jogadores.filter((jogador) =>
     partida.vencedorIds.includes(jogador.id)
@@ -97,7 +108,7 @@ export default function SummaryScreen() {
 
   return (
     <Screen
-      tema="geral"
+      tema={temaFinal}
       scroll
       footer={
         <View style={styles.footerActions}>
@@ -127,7 +138,7 @@ export default function SummaryScreen() {
       <View style={styles.content}>
         {/* Cabeçalho celebrando campeão ou empate */}
         <Card style={styles.heroCard}>
-          <EmblemaTrofeu />
+          <EmblemaTrofeu tema={tema} />
           <Badge
             label={ehEmpate ? 'Fim de jogo • Empate' : 'Fim de jogo'}
             color={tema.accent}
@@ -161,9 +172,20 @@ export default function SummaryScreen() {
                 <Text style={[styles.winnerName, { color: tema.textPrimary }]}>
                   {vencedor.nome}
                 </Text>
-                <Text style={[styles.winnerScore, { color: tema.accent }]}>
-                  {vencedor.pontuacao} PTS
-                </Text>
+                <View style={styles.winnerScoreRow}>
+                  <Text
+                    style={[
+                      styles.winnerScore,
+                      usarDigital && styles.winnerScoreDigital,
+                      { color: tema.accent },
+                    ]}
+                  >
+                    {vencedor.pontuacao}
+                  </Text>
+                  <Text style={[styles.winnerScoreUnit, { color: tema.accent }]}>
+                    PTS
+                  </Text>
+                </View>
               </View>
             ))}
           </View>
@@ -192,7 +214,13 @@ export default function SummaryScreen() {
                 },
               ]}
             >
-              <Text style={[styles.statValue, { color: tema.textPrimary }]}>
+              <Text
+                style={[
+                  styles.statValue,
+                  usarDigital && styles.statValueDigital,
+                  { color: tema.textPrimary },
+                ]}
+              >
                 {resumo.totalRodadas}
               </Text>
               <Text style={[styles.statLabel, { color: tema.textSecondary }]}>
@@ -209,7 +237,13 @@ export default function SummaryScreen() {
                 },
               ]}
             >
-              <Text style={[styles.statValue, { color: tema.accent }]}>
+              <Text
+                style={[
+                  styles.statValue,
+                  usarDigital && styles.statValueDigital,
+                  { color: tema.accent },
+                ]}
+              >
                 {resumo.acertosEmCheio}
               </Text>
               <Text style={[styles.statLabel, { color: tema.textSecondary }]}>
@@ -226,7 +260,13 @@ export default function SummaryScreen() {
                 },
               ]}
             >
-              <Text style={[styles.statValue, { color: tema.textPrimary }]}>
+              <Text
+                style={[
+                  styles.statValue,
+                  usarDigital && styles.statValueDigital,
+                  { color: tema.textPrimary },
+                ]}
+              >
                 {resumo.totalPontos}
               </Text>
               <Text style={[styles.statLabel, { color: tema.textSecondary }]}>
@@ -288,11 +328,27 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
     textTransform: 'uppercase',
   },
+  winnerScoreRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 4,
+  },
   winnerScore: {
     fontFamily: fonts.extraBold,
     fontSize: 16,
     lineHeight: 20,
     fontVariant: ['tabular-nums'],
+  },
+  winnerScoreDigital: {
+    ...sportTypography.digitalDigit,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  winnerScoreUnit: {
+    fontFamily: fonts.extraBold,
+    fontSize: 14,
+    lineHeight: 18,
+    letterSpacing: 0.4,
   },
   statsCard: {
     gap: spacing.sm + 2,
@@ -316,13 +372,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     borderRadius: sportRadii.xs,
     borderWidth: borders.regular,
-    gap: 2,
+    gap: 4,
   },
   statValue: {
     fontFamily: fonts.extraBold,
     fontSize: 28,
     lineHeight: 32,
     fontVariant: ['tabular-nums'],
+  },
+  statValueDigital: {
+    ...sportTypography.digitalDigit,
+    fontSize: 22,
+    lineHeight: 28,
   },
   statLabel: {
     fontFamily: fonts.bold,

@@ -764,9 +764,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   stepperValue: {
-    ...sportTypography.scoreboard,
-    fontSize: 44,
-    lineHeight: 48,
+    ...sportTypography.digitalDigit,
+    fontSize: 34,
+    lineHeight: 42,
   },
   stepperUnit: {
     fontFamily: fonts.bold,
