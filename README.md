@@ -1,8 +1,12 @@
 # Sintonia Esportiva
 
-Jogo mobile **100% offline** de mesa e resenha esportiva desenvolvido com **React Native**, **Expo** e **TypeScript**, inspirado na dinâmica de espectro de adivinhação em grupo — com baralho próprio de 75 cartas sobre **Futebol**, **Basquete** e **Geral Esportivo**.
+Jogo mobile de mesa e resenha esportiva desenvolvido com **React Native**, **Expo** e **TypeScript**, inspirado na dinâmica de espectro de adivinhação em grupo — com baralho próprio de 75 cartas sobre **Futebol**, **Basquete** e **Geral Esportivo**.
 
-## Demonstração e Telas 
+> **Jogue agora na Web:** [sintonia-esportiva.vercel.app](https://sintonia-esportiva.vercel.app)
+>
+> O aplicativo mobile (**iOS e Android**) roda **100% offline** sem depender de internet. A **versão Web** é uma demonstração jogável publicada na Vercel que precisa de conexão apenas para o carregamento inicial.
+
+## Demonstração e Telas
 
 ### Fluxo geral
 
