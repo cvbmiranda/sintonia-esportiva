@@ -43,3 +43,4 @@ yarn-error.*
 # Ferramentas locais de agentes
 .claude/
 AGENTS.md
+.vercel
