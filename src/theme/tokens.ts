@@ -19,6 +19,7 @@ export interface TemaEsportivo {
   borderMuted: string;
   textPrimary: string;
   textSecondary: string;
+  textDisabled: string;
   accent: string;
   textOnAccent: string;
   shadow: string;
@@ -44,6 +45,7 @@ export const TEMAS: Record<TemaId, TemaEsportivo> = {
     borderMuted: '#2F7A47',
     textPrimary: '#F8FAF7',
     textSecondary: '#BBD2C1',
+    textDisabled: '#6E9C7B',
     accent: '#EAB308',
     textOnAccent: '#111812',
     shadow: '#071D0E',
@@ -69,6 +71,7 @@ export const TEMAS: Record<TemaId, TemaEsportivo> = {
     borderMuted: '#8C6843',
     textPrimary: '#1E1610',
     textSecondary: '#5C4938',
+    textDisabled: '#8C7662',
     accent: '#D9480F',
     textOnAccent: '#FFFDF9',
     shadow: '#1E1610',
@@ -93,7 +96,8 @@ export const TEMAS: Record<TemaId, TemaEsportivo> = {
     border: '#E8E6DF',
     borderMuted: '#3D3D3D',
     textPrimary: '#F7F6F0',
-    textSecondary: '#A8A59B',
+    textSecondary: '#D0CCC0',
+    textDisabled: '#78756C',
     accent: '#F59E0B',
     textOnAccent: '#111111',
     shadow: '#000000',
