@@ -25,7 +25,14 @@ import {
   sportTypography,
   type TemaId,
 } from '../../theme/tokens';
-import type { CategoriaCarta, FaixaPontuacao } from '../../types/game';
+import type {
+  CategoriaCarta,
+  ConfiguracaoPartida,
+  FaixaPontuacao,
+  Jogador,
+  Partida,
+  Rodada,
+} from '../../types/game';
 import { tocarResultadoFaixa } from '../../utils/haptics';
 import { obterRotaPorFase } from '../../utils/navigation';
 
@@ -63,14 +70,56 @@ const COR_TEXTO_BADGE_FAIXA: Record<
   },
 };
 
+interface SnapshotRevelacao {
+  rodada: Rodada;
+  psiquico: Jogador;
+  jogadores: Jogador[];
+  config: ConfiguracaoPartida;
+  rodadaFinal: boolean;
+}
+
+function criarSnapshot(partida: Partida | null): SnapshotRevelacao | null {
+  if (!partida || partida.fase !== 'revelacao' || !partida.rodadaAtual) {
+    return null;
+  }
+
+  return {
+    rodada: partida.rodadaAtual,
+    psiquico: partida.jogadores[partida.indicePsiquicoAtual],
+    jogadores: partida.jogadores,
+    config: partida.config,
+    rodadaFinal: ehRodadaFinal(partida),
+  };
+}
+
 export default function RevealScreen() {
   const { width: larguraJanela } = useWindowDimensions();
   const partida = useGameStore((state) => state.partida);
   const avancarRodada = useGameStore((state) => state.avancarRodada);
+
+  // Congela os dados da rodada revelada para evitar flash/spoiler durante a transição de saída
+  const [snapshot, setSnapshot] = useState<SnapshotRevelacao | null>(() =>
+    criarSnapshot(partida)
+  );
   const [revelado, setRevelado] = useState(false);
+  const [saindo, setSaindo] = useState(false);
 
   const opacidadeResultado = useSharedValue(0);
   const deslocamentoResultado = useSharedValue(10);
+
+  // Atualiza o snapshot somente se chegar uma nova rodada em fase 'revelacao'
+  useEffect(() => {
+    if (
+      partida &&
+      partida.fase === 'revelacao' &&
+      partida.rodadaAtual &&
+      partida.rodadaAtual.numero !== snapshot?.rodada.numero
+    ) {
+      setSnapshot(criarSnapshot(partida));
+      setRevelado(false);
+      setSaindo(false);
+    }
+  }, [partida, snapshot?.rodada.numero]);
 
   useEffect(() => {
     if (revelado) {
@@ -93,16 +142,14 @@ export default function RevealScreen() {
     transform: [{ translateY: deslocamentoResultado.value }],
   }));
 
-  if (!partida || !partida.rodadaAtual) {
+  if (!snapshot) {
     return <Redirect href={'/' as Href} />;
   }
 
-  const rodada = partida.rodadaAtual;
-  const psiquico = partida.jogadores[partida.indicePsiquicoAtual];
+  const { rodada, psiquico, jogadores, config, rodadaFinal } = snapshot;
   const faixa: FaixaPontuacao = rodada.faixa ?? 'longe';
   const pontos = rodada.pontosGanhos ?? 0;
   const pontuou = pontos > 0 && faixa !== 'longe';
-  const rodadaFinal = ehRodadaFinal(partida);
   const tema = obterTemaPorCategoria(rodada.carta.categoria);
 
   const larguraDial = Math.min(Math.max(larguraJanela - spacing.md * 2, 260), 340);
@@ -113,6 +160,8 @@ export default function RevealScreen() {
     faixa === 'longe' ? tema.textPrimary : COR_TEXTO_BADGE_FAIXA[tema.id][faixa];
 
   const handleAvancar = () => {
+    if (saindo) return;
+    setSaindo(true);
     avancarRodada();
     const proxima = useGameStore.getState().partida;
     if (!proxima) {
@@ -131,13 +180,14 @@ export default function RevealScreen() {
           label={rodadaFinal ? 'Ver placar final' : 'Próxima rodada'}
           variant="primary"
           fullWidth
+          disabled={saindo}
           onPress={handleAvancar}
         />
       }
     >
       <RoundHeader
         numeroRodada={rodada.numero}
-        config={partida.config}
+        config={config}
         jogador={psiquico}
       />
 
@@ -176,8 +226,8 @@ export default function RevealScreen() {
           }}
         />
 
-        {/* Card de resultado 100% sólido com alto contraste em todos os temas */}
-        <Animated.View style={estiloCardResultado}>
+        {/* Card de resultado com altura mínima estável para evitar salto vertical */}
+        <Animated.View style={[styles.resultSlot, estiloCardResultado]}>
           <Card
             style={[
               styles.resultCard,
@@ -197,20 +247,9 @@ export default function RevealScreen() {
                   },
                 ]}
               >
-                {tema.id === 'geral' ? (
-                  <View style={styles.pointsPillRow}>
-                    <Text style={[styles.pointsPillDigital, { color: corTextoPill }]}>
-                      {pontos > 0 ? `+${pontos}` : '0'}
-                    </Text>
-                    <Text style={[styles.pointsPillText, { color: corTextoPill }]}>
-                      PONTOS
-                    </Text>
-                  </View>
-                ) : (
-                  <Text style={[styles.pointsPillText, { color: corTextoPill }]}>
-                    {pontos > 0 ? `+${pontos} PONTOS` : '0 PONTOS'}
-                  </Text>
-                )}
+                <Text style={[styles.pointsPillText, { color: corTextoPill }]}>
+                  {pontos > 0 ? `+${pontos} PONTOS` : '0 PONTOS'}
+                </Text>
               </View>
 
               <View style={styles.scorerRow}>
@@ -243,8 +282,8 @@ export default function RevealScreen() {
         </Animated.View>
 
         <Scoreboard
-          jogadores={partida.jogadores}
-          config={partida.config}
+          jogadores={jogadores}
+          config={config}
           rodadaAtualNumero={rodada.numero}
           destaqueJogadorId={psiquico.id}
           pontosDestaque={pontos}
@@ -277,11 +316,16 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     letterSpacing: 0.8,
   },
+  resultSlot: {
+    minHeight: 88,
+  },
   resultCard: {
+    minHeight: 84,
     gap: spacing.xs + 2,
     paddingVertical: spacing.sm + 2,
     paddingHorizontal: spacing.md,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   resultTopRow: {
     width: '100%',
@@ -296,21 +340,12 @@ const styles = StyleSheet.create({
     borderRadius: sportRadii.xs,
     borderWidth: borders.regular,
   },
-  pointsPillRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 5,
-  },
-  pointsPillDigital: {
-    ...sportTypography.digitalDigit,
-    fontSize: 11,
-    lineHeight: 16,
-  },
   pointsPillText: {
     fontFamily: fonts.extraBold,
     fontSize: 13,
     lineHeight: 16,
     letterSpacing: 0.8,
+    fontVariant: ['tabular-nums'],
   },
   resultHeadline: {
     ...sportTypography.title,
