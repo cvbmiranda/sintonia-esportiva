@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -480,8 +480,19 @@ export function Dial({
 
   const clipId = `dial-clip-${tema.id}-${Math.round(largura)}`;
 
+  const webDialStyle =
+    Platform.OS === 'web'
+      ? ({ touchAction: 'none', userSelect: 'none' } as unknown as ViewStyle)
+      : undefined;
+
   const conteudoArco = (
-    <View style={[styles.container, { width: largura, height: altura }]}>
+    <View
+      style={[
+        styles.container,
+        { width: largura, height: altura },
+        webDialStyle,
+      ]}
+    >
       <Svg width={largura} height={altura} viewBox={`0 0 ${largura} ${altura}`}>
         <Defs>
           <ClipPath id={clipId}>

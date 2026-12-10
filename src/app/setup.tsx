@@ -625,7 +625,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm + 4,
     borderRadius: sportRadii.xs,
     borderWidth: borders.regular,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '600',
   },
   removeButton: {
